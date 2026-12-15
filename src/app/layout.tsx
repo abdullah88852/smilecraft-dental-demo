@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { DemoClinicProvider } from "@/context/DemoClinicContext";
 import { clinicConfig } from "@/config/clinicConfig";
 import { buildPageMetadata, SEO_PAGES } from "@/config/seoConfig";
@@ -8,18 +8,52 @@ import { GoogleAnalyticsLoader } from "@/components/seo/GoogleAnalyticsLoader";
 import { SiteFloatingWidgets } from "@/components/SiteFloatingWidgets";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const plusJakarta = localFont({
+  src: [
+    {
+      path: "../../public/fonts/plus-jakarta-sans-latin-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/plus-jakarta-sans-latin-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/plus-jakarta-sans-latin-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/plus-jakarta-sans-latin-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/plus-jakarta-sans-latin-800.woff2",
+      weight: "800",
+      style: "normal",
+    },
+  ],
   variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
+const instrumentSerif = localFont({
+  src: [
+    {
+      path: "../../public/fonts/instrument-serif-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/instrument-serif-latin-400-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
   variable: "--font-instrument-serif",
-  weight: ["400"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
