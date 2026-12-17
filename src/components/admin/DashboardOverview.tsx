@@ -237,16 +237,13 @@ export function DashboardOverview({
 
   return (
     <div className="space-y-6">
-      <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
-          Clinic Analytics • DEMO DATA
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
-          Dashboard{" "}
-          <span className="font-serif italic font-normal text-teal-600">
-            Overview
-          </span>
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-navy-900">
+          Dashboard overview
         </h1>
+        <p className="text-sm font-medium text-teal-700">
+          Clinic analytics · Demo data only
+        </p>
       </div>
 
       {/* 6 KPI Cards */}

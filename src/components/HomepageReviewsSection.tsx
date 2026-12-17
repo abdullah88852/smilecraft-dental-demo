@@ -1,183 +1,122 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState, useRef, type TouchEvent } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  Star,
-  Quote,
-  ChevronLeft,
-  ChevronRight,
-  ArrowRight,
-  Info,
-} from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { SAMPLE_PATIENT_REVIEWS } from "@/data/clinicData";
 
 export function HomepageReviewsSection() {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const touchStartXRef = useRef<number | null>(null);
   const prefersReduced = useReducedMotion();
 
-  const total = SAMPLE_PATIENT_REVIEWS.length;
+  const reviews = SAMPLE_PATIENT_REVIEWS;
+  const total = reviews.length;
+  const current = reviews[activeIndex] ?? reviews[0];
 
-  const scrollToSlide = (index: number) => {
-    const clamped = Math.max(0, Math.min(total - 1, index));
-    setActiveSlide(clamped);
-    const el = trackRef.current;
-    const child = el?.children[clamped] as HTMLElement | undefined;
-    if (el && child && el.scrollWidth > el.clientWidth + 4) {
-      el.scrollTo({
-        left: child.offsetLeft - 14,
-        behavior: prefersReduced ? "auto" : "smooth",
-      });
-    }
+  const prev = () => setActiveIndex((i) => (i - 1 + total) % total);
+  const next = () => setActiveIndex((i) => (i + 1) % total);
+
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.changedTouches[0]?.clientX ?? null;
   };
 
-  const handleScroll = () => {
-    const el = trackRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const w = el.firstElementChild?.getBoundingClientRect().width ?? 300;
-    const idx = Math.round(el.scrollLeft / (w + 16));
-    setActiveSlide(Math.max(0, Math.min(total - 1, idx)));
-  };
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      scrollToSlide(activeSlide - 1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      scrollToSlide(activeSlide + 1);
-    }
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null) return;
+    const delta =
+      (e.changedTouches[0]?.clientX ?? touchStartXRef.current) -
+      touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (delta > 40) prev();
+    else if (delta < -40) next();
   };
 
   return (
     <section
       id="reviews"
       aria-labelledby="home-reviews-heading"
-      className="py-12 sm:py-16 lg:py-22 bg-slate-50/70 border-b border-slate-200/80 overflow-x-clip"
+      className="py-10 sm:py-14 bg-mint-50/70 border-b border-slate-200/80"
     >
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-teal-200 text-teal-700 text-xs font-bold uppercase tracking-wider shadow-sm">
-              Patient Experience • Sample Demo Feedback
-            </span>
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-1">
             <h2
               id="home-reviews-heading"
-              className="text-2xl sm:text-4xl font-extrabold tracking-tight text-navy-900"
+              className="text-2xl sm:text-3xl font-bold text-navy-900"
             >
-              Calm Visits,{" "}
-              <span className="font-serif italic font-normal text-teal-600">
-                Sample Reflections
-              </span>
+              Sample patient reviews
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-teal-700 shrink-0" aria-hidden="true" />
-              <span>
-                Fictional sample UI testimonials for portfolio demonstration only —
-                not verified Google ratings or real patient reviews.
-              </span>
+            <p className="text-sm sm:text-base text-slate-600">
+              Clearly marked sample testimonials (demo content only, not verified clinic ratings).
             </p>
           </div>
 
           <Link
             href="/reviews"
-            className="inline-flex items-center gap-1.5 self-start md:self-auto px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-navy-900 hover:border-teal-500 transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[44px] text-base font-semibold text-teal-700 hover:text-navy-900 transition-colors shrink-0"
           >
-            <span>Explore Reviews Page</span>
-            <ArrowRight className="w-4 h-4 text-teal-600" aria-hidden="true" />
+            <span>All sample reviews</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Swipeable Horizontal Carousel Track */}
+        {/* One swipeable review at a time */}
         <div
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Sample patient reviews carousel"
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-3xl"
+          aria-label="Sample patient reviews"
+          className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5"
         >
-          <div
-            ref={trackRef}
-            onScroll={handleScroll}
-            className="flex gap-3.5 sm:gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-3.5 px-3.5 pb-2 sm:mx-0 sm:px-0"
-          >
-            {SAMPLE_PATIENT_REVIEWS.map((rev, idx) => {
-              const slideX = prefersReduced ? 0 : idx % 2 === 0 ? -20 : 20;
-              return (
-                <motion.article
-                  key={rev.id}
-                  initial={
-                    prefersReduced ? false : { opacity: 0, x: slideX, y: 10 }
-                  }
-                  whileInView={{ opacity: 1, x: 0, y: 0 }}
-                  viewport={{ once: true, amount: 0.08 }}
-                  transition={{
-                    duration: 0.38,
-                    delay: Math.min(idx * 0.04, 0.18),
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="shrink-0 w-[86%] sm:w-[48%] lg:w-[32%] snap-center rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 p-5 shadow-sm hover:border-teal-500/60 hover:-translate-y-1 transition-all flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div
-                        className="flex items-center gap-0.5 text-teal-600"
-                        aria-label={`Sample UI rating ${rev.rating} of 5`}
-                      >
-                        {Array.from({ length: rev.rating }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className="w-3.5 h-3.5 fill-teal-600"
-                            aria-hidden="true"
-                          />
-                        ))}
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                        {rev.visitTypeDemo}
-                      </span>
-                    </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint-100 text-teal-800 text-xs font-semibold">
+              Sample review {activeIndex + 1} of {total}
+            </span>
 
-                    <div className="flex items-start gap-2">
-                      <Quote
-                        className="w-4 h-4 text-teal-600 shrink-0 mt-1"
-                        aria-hidden="true"
-                      />
-                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-4">
-                        {rev.quote}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100">
-                    <p className="text-sm font-extrabold text-navy-900">
-                      {rev.reviewerName}
-                    </p>
-                    <p className="text-xs font-medium text-teal-700">
-                      {rev.treatmentLabel}
-                    </p>
-                  </div>
-                </motion.article>
-              );
-            })}
+            <div className="flex items-center gap-1 text-marigold-400" aria-label="Sample UI display">
+              {Array.from({ length: current.rating }).map((_, idx) => (
+                <Star
+                  key={idx}
+                  className="w-4 h-4 fill-marigold-400 text-marigold-400"
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Review slide indicators">
-              {SAMPLE_PATIENT_REVIEWS.map((rev, idx) => (
+          <AnimatePresence mode="wait">
+            <motion.blockquote
+              key={current.id}
+              initial={prefersReduced ? false : { opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-3"
+            >
+              <p className="text-base sm:text-lg text-navy-900 leading-relaxed">
+                &ldquo;{current.quote}&rdquo;
+              </p>
+              <footer className="text-sm sm:text-base text-slate-600">
+                <strong className="text-navy-900">{current.reviewerName}</strong> ·{" "}
+                {current.treatmentLabel}
+              </footer>
+            </motion.blockquote>
+          </AnimatePresence>
+
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2" role="tablist" aria-label="Select sample review">
+              {reviews.map((rev, idx) => (
                 <button
                   key={rev.id}
                   type="button"
                   role="tab"
-                  aria-selected={activeSlide === idx}
+                  aria-selected={activeIndex === idx}
                   aria-label={`View sample review ${idx + 1}`}
-                  onClick={() => scrollToSlide(idx)}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    activeSlide === idx
-                      ? "w-6 bg-navy-900"
-                      : "w-2 bg-slate-300 hover:bg-teal-400"
+                  onClick={() => setActiveIndex(idx)}
+                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                    activeIndex === idx ? "w-7 bg-teal-700" : "w-2.5 bg-slate-300"
                   }`}
                 />
               ))}
@@ -186,21 +125,19 @@ export function HomepageReviewsSection() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Previous review card"
-                onClick={() => scrollToSlide(activeSlide - 1)}
-                disabled={activeSlide === 0}
-                className="w-8 h-8 rounded-full border border-slate-200 bg-white text-navy-900 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                onClick={prev}
+                aria-label="Previous sample review"
+                className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-navy-900 hover:bg-mint-50 flex items-center justify-center cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                aria-label="Next review card"
-                onClick={() => scrollToSlide(activeSlide + 1)}
-                disabled={activeSlide === total - 1}
-                className="w-8 h-8 rounded-full border border-slate-200 bg-white text-navy-900 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                onClick={next}
+                aria-label="Next sample review"
+                className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-navy-900 hover:bg-mint-50 flex items-center justify-center cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>

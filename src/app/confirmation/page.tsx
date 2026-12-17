@@ -146,33 +146,30 @@ export default function PatientConfirmationPortalPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-navy-900">
+    <div className="min-h-screen flex flex-col bg-mint-50 text-navy-900">
       <Navbar />
       <main id="main-content" className="flex-1 py-10 sm:py-14 px-4">
         <div className="max-w-xl mx-auto space-y-6">
           <div className="text-center space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold uppercase tracking-wider">
-              Patient Visit Access
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">
-              Appointment Status &amp; Confirmation Slip
+            <h1 className="text-2xl sm:text-4xl font-bold text-navy-900">
+              Appointment status &amp; slip
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Enter both your Booking Reference and registered +91 mobile number to
-              check approval status and download your A4 PDF slip once confirmed.
+            <p className="text-base text-slate-600">
+              Enter your booking reference and +91 mobile number to view your status
+              and download your confirmation PDF once approved.
             </p>
           </div>
 
           <form
             onSubmit={handleLookup}
-            className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
+            className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
           >
             <div>
               <label
                 htmlFor="lookup-ref"
-                className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+                className="block text-sm font-semibold text-navy-900 mb-1.5"
               >
-                Booking Reference *
+                Booking reference *
               </label>
               <input
                 id="lookup-ref"
@@ -181,16 +178,16 @@ export default function PatientConfirmationPortalPage() {
                 placeholder="e.g. SC-2026-4812"
                 value={bookingRef}
                 onChange={(e) => setBookingRef(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono text-navy-900 focus:outline-none focus:border-teal-600"
+                className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-mono text-navy-900 focus:outline-none focus:border-teal-700"
               />
             </div>
 
             <div>
               <label
                 htmlFor="lookup-mobile"
-                className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+                className="block text-sm font-semibold text-navy-900 mb-1.5"
               >
-                Registered Mobile Number (+91) *
+                Registered mobile number (+91) *
               </label>
               <input
                 id="lookup-mobile"
@@ -199,14 +196,14 @@ export default function PatientConfirmationPortalPage() {
                 placeholder="10-digit mobile number"
                 value={mobileNumber}
                 onChange={(e) => setMobileNumber(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:border-teal-600"
+                className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-base text-navy-900 focus:outline-none focus:border-teal-700"
               />
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-xs font-semibold text-rose-800"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-3 flex items-start gap-2 text-sm font-medium text-rose-800"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
@@ -216,14 +213,14 @@ export default function PatientConfirmationPortalPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-navy-900 text-white text-sm font-bold hover:bg-teal-700 disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-700 text-white text-base font-semibold hover:bg-navy-900 disabled:opacity-60 transition-colors cursor-pointer"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                <Search className="w-4 h-4 text-teal-300" />
+                <Search className="w-5 h-5" />
               )}
-              <span>Check Status &amp; Slip</span>
+              <span>Check status &amp; slip</span>
             </button>
           </form>
 

@@ -47,11 +47,6 @@ export function validatePatientDetails(
     errors.email = "Please enter a valid email address or leave this blank.";
   }
 
-  if (!patient.appointmentUpdatesConsent) {
-    errors.appointmentUpdatesConsent =
-      "Consent for WhatsApp appointment updates and reminders is required to submit your request.";
-  }
-
   return errors;
 }
 
@@ -72,9 +67,9 @@ export function PatientDetailsForm({
       <div>
         <label
           htmlFor="modal-patient-name"
-          className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+          className="block text-sm font-semibold text-navy-900 mb-1.5"
         >
-          Full Name <span className="text-rose-600">*</span>
+          Full name <span className="text-rose-600">*</span>
         </label>
         <div className="relative">
           <User
@@ -91,32 +86,32 @@ export function PatientDetailsForm({
               onChange({ ...patient, fullName: e.target.value })
             }
             aria-invalid={Boolean(errors.fullName)}
-            className={`w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+            className={`w-full rounded-xl border pl-10 pr-3.5 py-3 text-base text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
               errors.fullName
                 ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
-                : "border-slate-300 focus:border-teal-600 focus:ring-teal-500/20"
+                : "border-slate-300 focus:border-teal-700 focus:ring-teal-700/15"
             }`}
           />
         </div>
         {errors.fullName && (
-          <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">
+          <p role="alert" className="mt-1.5 text-sm font-medium text-rose-700">
             {errors.fullName}
           </p>
         )}
       </div>
 
       {/* India +91 Mobile & Optional Email */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label
             htmlFor="modal-patient-mobile"
-            className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+            className="block text-sm font-semibold text-navy-900 mb-1.5"
           >
-            Mobile Number (India) <span className="text-rose-600">*</span>
+            Mobile number (+91) <span className="text-rose-600">*</span>
           </label>
-          <div className="flex rounded-xl overflow-hidden border border-slate-300 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-500/20 bg-white">
-            <span className="inline-flex items-center gap-1 px-3 bg-slate-100 border-r border-slate-200 text-xs font-extrabold text-navy-900 shrink-0">
-              <Phone className="w-3.5 h-3.5 text-teal-600" aria-hidden="true" />
+          <div className="flex rounded-xl overflow-hidden border border-slate-300 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/15 bg-white">
+            <span className="inline-flex items-center gap-1 px-3 bg-mint-50 border-r border-slate-200 text-sm font-semibold text-navy-900 shrink-0">
+              <Phone className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
               +91
             </span>
             <input
@@ -130,11 +125,11 @@ export function PatientDetailsForm({
                 onChange({ ...patient, mobileNumber: e.target.value })
               }
               aria-invalid={Boolean(errors.mobileNumber)}
-              className="w-full px-3 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none"
+              className="w-full px-3 py-3 text-base text-navy-900 placeholder:text-slate-400 focus:outline-none"
             />
           </div>
           {errors.mobileNumber && (
-            <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">
+            <p role="alert" className="mt-1.5 text-sm font-medium text-rose-700">
               {errors.mobileNumber}
             </p>
           )}
@@ -143,12 +138,10 @@ export function PatientDetailsForm({
         <div>
           <label
             htmlFor="modal-patient-email"
-            className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+            className="block text-sm font-semibold text-navy-900 mb-1.5"
           >
-            Email Address{" "}
-            <span className="font-normal normal-case text-slate-500">
-              (Optional)
-            </span>
+            Email address{" "}
+            <span className="font-normal text-slate-500">(optional)</span>
           </label>
           <div className="relative">
             <Mail
@@ -163,27 +156,26 @@ export function PatientDetailsForm({
               value={patient.email}
               onChange={(e) => onChange({ ...patient, email: e.target.value })}
               aria-invalid={Boolean(errors.email)}
-              className={`w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-xl border pl-10 pr-3.5 py-3 text-base text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
                 errors.email
                   ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
-                  : "border-slate-300 focus:border-teal-600 focus:ring-teal-500/20"
+                  : "border-slate-300 focus:border-teal-700 focus:ring-teal-700/15"
               }`}
             />
           </div>
           {errors.email && (
-            <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">
+            <p role="alert" className="mt-1.5 text-sm font-medium text-rose-700">
               {errors.email}
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5 text-[11px] text-slate-600">
-        <ShieldAlert className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-xl bg-mint-100/70 border border-teal-200/70 px-3.5 py-3 text-sm text-navy-900">
+        <ShieldAlert className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          <strong>Contact &amp; Privacy Notice:</strong> Our clinic team will contact you
-          regarding your appointment request to confirm your dentist and time slot. Do
-          not enter medical history, diagnoses, or prescription details.
+          <strong>Contact notice:</strong> Our clinic team will contact you to confirm
+          your visit. Do not enter medical history, diagnoses, or prescriptions.
         </span>
       </div>
     </div>

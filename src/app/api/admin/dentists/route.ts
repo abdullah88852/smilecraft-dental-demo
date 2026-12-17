@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireStaffSession, writeAuditLog } from "@/lib/auth/staffSession";
+import { getTodayIstDateIso } from "@/lib/timezone/ist";
 
 const DentistSchema = z.object({
   type: z.literal("upsert_dentist"),
@@ -181,6 +182,14 @@ export async function POST(request: NextRequest) {
   }
 
   if (input.type === "add_exception") {
+    const todayIst = getTodayIstDateIso();
+    if (input.exceptionDate < todayIst) {
+      return NextResponse.json(
+        { error: "Holidays and blocked slots cannot be scheduled on past dates (IST)." },
+        { status: 400 }
+      );
+    }
+
     const start = input.startTimeIst
       ? input.startTimeIst.length === 5
         ? `${input.startTimeIst}:00`

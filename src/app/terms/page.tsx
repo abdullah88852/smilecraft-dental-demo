@@ -10,17 +10,17 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <Navbar />
-      <main id="main-content" className="flex-1 pt-28 pb-20">
+      <main id="main-content" className="flex-1 py-10 sm:py-14">
         <article className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
-            Clinic Legal Review Draft — {clinicConfig.clinic.name}
-          </div>
+          <p className="inline-block px-3 py-1 rounded-full bg-mint-100 text-sm font-medium text-teal-800">
+            Legal review draft · {clinicConfig.clinic.name}
+          </p>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900">
-            Terms and Conditions
+          <h1 className="text-3xl sm:text-4xl font-bold text-navy-900">
+            Terms and conditions
           </h1>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+          <div className="rounded-xl border border-slate-200 bg-mint-50 px-4 py-3 text-sm sm:text-base text-navy-900 leading-relaxed">
             <strong>Notice:</strong> This template is provided for legal and operational review before live clinical deployment and does not constitute legal advice. While the site displays the portfolio Demo status, please submit only fictional demonstration entries.
           </div>
 
@@ -28,7 +28,7 @@ export default function TermsPage() {
             <h2 className="text-xl font-bold text-navy-900">
               1. Appointment Request vs. Confirmed Slot
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-base text-slate-600 leading-relaxed">
               Submitting the online booking popup creates an appointment <strong>request</strong> with status <code>PENDING</code> for a requested date and preferred dentist. A request is not a confirmed booking until clinic reception reviews availability, assigns the actual attending dentist, sets an exact IST appointment time and token number, and marks the appointment <code>CONFIRMED</code>.
             </p>
           </section>

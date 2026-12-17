@@ -3,11 +3,10 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import {
   CalendarPlus,
   Languages,
-  BadgeInfo,
   Clock,
   ChevronLeft,
   ChevronRight,
@@ -32,7 +31,7 @@ export function DentistsSection({
     const el = carouselRef.current;
     if (!el || el.clientWidth === 0) return;
     const cardWidth = el.firstElementChild?.getBoundingClientRect().width ?? 280;
-    const idx = Math.round(el.scrollLeft / (cardWidth + 14));
+    const idx = Math.round(el.scrollLeft / (cardWidth + 12));
     setActiveSlide(Math.max(0, Math.min(DENTISTS.length - 1, idx)));
   };
 
@@ -44,7 +43,7 @@ export function DentistsSection({
     const child = el.children[clamped] as HTMLElement | undefined;
     if (child && el.scrollWidth > el.clientWidth + 4) {
       el.scrollTo({
-        left: child.offsetLeft - 14,
+        left: child.offsetLeft - 16,
         behavior: prefersReduced ? "auto" : "smooth",
       });
     }
@@ -64,178 +63,124 @@ export function DentistsSection({
     <section
       id="dentists"
       aria-labelledby="dentists-heading"
-      className="py-12 sm:py-16 lg:py-24 bg-slate-50/80 border-y border-slate-200/70 overflow-x-clip"
+      className="py-10 sm:py-14 bg-white border-b border-slate-200/80 overflow-x-clip"
     >
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        {/* Section Header */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {compactHeading ? (
           <h2 id="dentists-heading" className="sr-only">
-            Clinical Team Roster
+            Clinical team directory
           </h2>
         ) : (
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.08 }}
-            transition={{ duration: 0.4 }}
-            className="max-w-3xl mx-auto text-center space-y-2.5 sm:space-y-4 mb-7 sm:mb-10"
-          >
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-teal-200 text-teal-700 text-xs font-bold uppercase tracking-wider shadow-sm">
-              Our Dentists • Fictional Demo Profiles
-            </span>
+          <div className="space-y-1.5 max-w-2xl">
             <h2
               id="dentists-heading"
-              className="text-2xl sm:text-4xl font-extrabold tracking-tight text-navy-900"
+              className="text-2xl sm:text-3xl font-bold text-navy-900"
             >
-              Meet the Care Team{" "}
-              <span className="font-serif italic font-normal text-teal-600">
-                (Demo Roster)
-              </span>
+              Meet our dentists (Demo profiles)
             </h2>
-            <p className="text-slate-600 text-sm sm:text-lg">
-              Below are clearly marked fictional placeholder clinician cards for
-              demonstration. Verified clinician names and Dental Council details
-              will replace these before clinic launch.
+            <p className="text-base text-slate-600">
+              Placeholder team profiles showing consultation focus, languages, and
+              sample clinic hours.
             </p>
-          </motion.div>
+          </div>
         )}
 
-        {/* Accessible Carousel Region: Mobile 1-card swipe, Tablet 2 cols, Desktop 3 cols */}
+        {/* Swipeable cards on mobile with next card peeking (w-[78%]); 3-column grid on desktop */}
         <div
           role="region"
           aria-roledescription="carousel"
-          aria-label="Care Team clinician profiles"
+          aria-label="Dentist profiles carousel"
           tabIndex={0}
           onKeyDown={handleKeyDown}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-3xl"
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 rounded-2xl"
         >
           <div
             ref={carouselRef}
             onScroll={handleScroll}
-            aria-label="Dentist profiles carousel"
-            className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 lg:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory scrollbar-none -mx-3.5 px-3.5 pb-2 md:mx-0 md:px-0 md:pb-0"
+            className="flex md:grid md:grid-cols-3 gap-3.5 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:pb-0"
           >
-            {DENTISTS.map((dentist, index) => {
-              const isHighlighted = activeSlide === index;
-              const slideX = prefersReduced ? 0 : index % 2 === 0 ? -22 : 22;
-              return (
-                <motion.article
-                  key={dentist.id}
-                  initial={prefersReduced ? false : { opacity: 0, x: slideX, y: 12 }}
-                  whileInView={{ opacity: 1, x: 0, y: 0 }}
-                  viewport={{ once: true, amount: 0.08 }}
-                  transition={{
-                    duration: 0.42,
-                    delay: index * 0.06,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  onMouseEnter={() => setActiveSlide(index)}
-                  className={`group shrink-0 w-[86%] sm:w-[70%] md:w-auto snap-center rounded-2xl sm:rounded-3xl bg-white border overflow-hidden shadow-sm hover:shadow-[0_24px_50px_-18px_rgba(11,31,58,0.22)] hover:-translate-y-1 transition-all duration-300 flex flex-col ${
-                    isHighlighted
-                      ? "border-teal-500/70 ring-1 ring-teal-500/20"
-                      : "border-slate-200/90 hover:border-teal-500/40"
-                  }`}
-                >
-                  {/* Compact Portrait Frame */}
-                  <div className="relative aspect-[16/10] sm:aspect-[4/3] max-h-56 sm:max-h-64 overflow-hidden bg-slate-100">
+            {DENTISTS.map((dentist, index) => (
+              <article
+                key={dentist.id}
+                onMouseEnter={() => setActiveSlide(index)}
+                className="shrink-0 w-[78%] sm:w-[68%] md:w-auto snap-start rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between hover:border-teal-700/60 transition-colors"
+              >
+                <div>
+                  <div className="relative aspect-[4/3] bg-mint-50 overflow-hidden">
                     <Image
                       src={dentist.image}
                       alt={dentist.imageAlt}
                       fill
-                      sizes="(max-width: 768px) 86vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 768px) 78vw, 33vw"
+                      className="object-cover object-top"
                     />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-navy-950/20 to-transparent"
-                    />
-                    <div className="absolute top-3 left-3">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-navy-950/90 backdrop-blur-sm text-white text-[10px] sm:text-[11px] font-semibold border border-white/20">
-                        <BadgeInfo
-                          className="w-3 h-3 text-teal-300"
-                          aria-hidden="true"
-                        />
-                        {dentist.placeholderTag}
-                      </span>
-                    </div>
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/95 text-navy-900 text-xs font-medium border border-slate-200">
+                      Demo profile
+                    </span>
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5 sm:space-y-4">
-                    <div className="space-y-2">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                          {dentist.focusArea}
-                        </p>
-                        <h3 className="text-base sm:text-xl font-bold text-navy-900 mt-0.5">
-                          {dentist.name}
-                        </h3>
-                        <p className="text-xs text-slate-500 italic mt-0.5">
-                          {dentist.credentialsPlaceholder}
-                        </p>
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
-                        {dentist.bio}
+                  <div className="p-4 sm:p-5 space-y-2.5">
+                    <div>
+                      <h3 className="text-lg font-bold text-navy-900">
+                        {dentist.name}
+                      </h3>
+                      <p className="text-sm font-semibold text-teal-700">
+                        {dentist.focusArea}
                       </p>
-
-                      <div className="pt-1 space-y-1.5 text-xs text-slate-600">
-                        <div className="flex items-center gap-2">
-                          <Languages
-                            className="w-3.5 h-3.5 text-teal-600 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">
-                            <strong className="font-semibold text-navy-900">
-                              Languages:
-                            </strong>{" "}
-                            {dentist.languages.join(", ")}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Clock
-                            className="w-3.5 h-3.5 text-teal-600 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">
-                            {dentist.availabilityNote}
-                          </span>
-                        </div>
-                      </div>
+                      <p className="text-sm text-slate-500 mt-0.5">
+                        {dentist.credentialsPlaceholder}
+                      </p>
                     </div>
 
-                    <div className="pt-1 grid grid-cols-2 gap-2">
-                      <Link
-                        href={`/team/${dentist.id}`}
-                        className="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-teal-50 text-teal-800 font-semibold text-xs sm:text-sm border border-teal-200/80 hover:bg-teal-100/80 active:scale-[0.98] transition-all whitespace-nowrap"
-                      >
-                        <span>View Profile</span>
-                      </Link>
-                      <BookAppointmentButton
-                        preferredDentistId={dentist.id}
-                        onAfterTrigger={() => onSelectDentist?.(dentist.id)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-navy-900 text-white font-semibold text-xs sm:text-sm hover:bg-teal-700 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
-                      >
-                        <CalendarPlus
-                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-300 shrink-0"
+                    <p className="text-base text-slate-600 line-clamp-3">
+                      {dentist.bio}
+                    </p>
+
+                    <div className="space-y-1 text-sm text-slate-600 pt-1">
+                      <p className="flex items-center gap-2">
+                        <Languages
+                          className="w-4 h-4 text-teal-700 shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="hidden sm:inline">Book Appointment</span>
-                        <span className="sm:hidden">Book</span>
-                      </BookAppointmentButton>
+                        <span>{dentist.languages.join(", ")}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Clock
+                          className="w-4 h-4 text-teal-700 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{dentist.availabilityNote}</span>
+                      </p>
                     </div>
                   </div>
-                </motion.article>
-              );
-            })}
+                </div>
+
+                <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                  <Link
+                    href={`/team/${dentist.id}`}
+                    className="min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-xl border border-slate-200 text-navy-900 text-sm font-semibold hover:bg-mint-50 transition-colors"
+                  >
+                    Profile
+                  </Link>
+                  <BookAppointmentButton
+                    preferredDentistId={dentist.id}
+                    onAfterTrigger={() => onSelectDentist?.(dentist.id)}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-navy-900 transition-colors cursor-pointer"
+                  >
+                    <CalendarPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Book</span>
+                  </BookAppointmentButton>
+                </div>
+              </article>
+            ))}
           </div>
 
-          {/* Accessible Pagination & Prev/Next Controls (Mobile, Tablet & Desktop focus nav) */}
-          <div className="mt-4 sm:mt-6 flex items-center justify-between gap-3">
+          {/* Mobile Controls */}
+          <div className="mt-3 flex md:hidden items-center justify-between gap-3">
             <div
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-2"
               role="tablist"
-              aria-label="Clinician carousel slides"
+              aria-label="Dentist slide indicators"
             >
               {DENTISTS.map((d, idx) => (
                 <button
@@ -243,41 +188,35 @@ export function DentistsSection({
                   type="button"
                   role="tab"
                   aria-selected={activeSlide === idx}
-                  aria-label={`Select ${d.name} (${idx + 1} of ${DENTISTS.length})`}
+                  aria-label={`View ${d.name}`}
                   onClick={() => scrollToSlide(idx)}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
                     activeSlide === idx
-                      ? "w-7 bg-navy-900"
-                      : "w-2.5 bg-slate-300 hover:bg-teal-400"
+                      ? "w-7 bg-teal-700"
+                      : "w-2.5 bg-slate-300"
                   }`}
                 />
               ))}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
-                {activeSlide + 1} / {DENTISTS.length} clinicians
-              </span>
-              <span className="text-[11px] font-medium text-slate-500 sm:hidden">
-                Swipe cards
-              </span>
               <button
                 type="button"
                 aria-label="Previous dentist"
                 onClick={() => scrollToSlide(activeSlide - 1)}
                 disabled={activeSlide === 0}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white text-navy-900 hover:border-teal-500 flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+                className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-navy-900 flex items-center justify-center disabled:opacity-40 cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
                 aria-label="Next dentist"
                 onClick={() => scrollToSlide(activeSlide + 1)}
                 disabled={activeSlide === DENTISTS.length - 1}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 bg-white text-navy-900 hover:border-teal-500 flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+                className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-navy-900 flex items-center justify-center disabled:opacity-40 cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>

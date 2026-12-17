@@ -1,120 +1,70 @@
-"use client";
+import { ShieldPlus, FileCheck2, HeartHandshake } from "lucide-react";
 
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  ShieldPlus,
-  FileCheck2,
-  ScanLine,
-  Clock,
-  HeartHandshake,
-  Languages,
-  ArrowRight,
-} from "lucide-react";
-import { WHY_CHOOSE_US, type WhyChooseUsItem } from "@/data/clinicData";
-import { BookAppointmentButton } from "./booking/BookAppointmentButton";
-
-function FeatureIcon({ name }: { name: WhyChooseUsItem["iconName"] }) {
-  const cls = "w-5 h-5 text-teal-300";
-  switch (name) {
-    case "ShieldPlus":
-      return <ShieldPlus className={cls} aria-hidden="true" />;
-    case "FileCheck2":
-      return <FileCheck2 className={cls} aria-hidden="true" />;
-    case "ScanLine":
-      return <ScanLine className={cls} aria-hidden="true" />;
-    case "Clock":
-      return <Clock className={cls} aria-hidden="true" />;
-    case "HeartHandshake":
-      return <HeartHandshake className={cls} aria-hidden="true" />;
-    case "Languages":
-      return <Languages className={cls} aria-hidden="true" />;
-  }
-}
+const SHORT_REASONS = [
+  {
+    title: "Visible sterilization workflows",
+    description:
+      "Sealed instrument pouches and dedicated operatory cleaning between every appointment.",
+    icon: ShieldPlus,
+  },
+  {
+    title: "Written fee ranges first",
+    description:
+      "Transparent options and expected costs shared before starting any treatment.",
+    icon: FileCheck2,
+  },
+  {
+    title: "Calm, unhurried visits",
+    description:
+      "Plain-language explanations in English, Telugu, or Hindi at a pace suited to you.",
+    icon: HeartHandshake,
+  },
+];
 
 export function WhyChooseUsSection() {
-  const prefersReduced = useReducedMotion();
   return (
     <section
       id="why-us"
       aria-labelledby="why-us-heading"
-      className="relative overflow-hidden py-12 sm:py-16 lg:py-24 bg-navy-900 text-white"
+      className="py-10 sm:py-14 bg-white border-b border-slate-200/80"
     >
-      {/* Ambient teal radial glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-0 w-[30rem] h-[30rem] rounded-full bg-teal-500/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 -left-16 w-[28rem] h-[28rem] rounded-full bg-teal-400/10 blur-3xl"
-      />
-
-      <div className="relative max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-12">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.08 }}
-            transition={{ duration: 0.4 }}
-            className="max-w-2xl space-y-2.5 sm:space-y-3"
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="space-y-1.5">
+          <h2
+            id="why-us-heading"
+            className="text-2xl sm:text-3xl font-bold text-navy-900"
           >
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-wider">
-              Why Choose SmileCraft
-            </span>
-            <h2
-              id="why-us-heading"
-              className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white"
-            >
-              Built Around{" "}
-              <span className="font-serif italic font-normal text-teal-300">
-                Clarity, Hygiene &amp; Comfort
-              </span>
-            </h2>
-            <p className="text-slate-300 text-sm sm:text-lg leading-relaxed">
-              Every touchpoint in our Hyderabad studio concept is structured to
-              remove guesswork—from transparent estimates to calm, unhurried
-              chairside conversations.
-            </p>
-          </motion.div>
-
-          <BookAppointmentButton
-            className="inline-flex items-center gap-2 self-start lg:self-auto px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-teal-500 text-navy-950 font-bold text-xs sm:text-sm hover:bg-teal-400 transition-colors shrink-0 cursor-pointer"
-          >
-            <span>Book Appointment</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </BookAppointmentButton>
+            Why choose us
+          </h2>
+          <p className="text-base text-slate-600">
+            Three straightforward commitments behind every consultation.
+          </p>
         </div>
 
-        {/* Mobile 2 cols, Tablet 3 cols, Desktop 4 cols — paired alternating left/right entrances */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
-          {WHY_CHOOSE_US.map((item, idx) => {
-            const slideX = prefersReduced ? 0 : idx % 2 === 0 ? -20 : 20;
+        {/* Simple clean icon list, not large boxes */}
+        <ul className="divide-y divide-slate-200 border-y border-slate-200">
+          {SHORT_REASONS.map((item) => {
+            const Icon = item.icon;
             return (
-              <motion.div
-                key={item.id}
-                initial={prefersReduced ? false : { opacity: 0, x: slideX, y: 10 }}
-                whileInView={{ opacity: 1, x: 0, y: 0 }}
-                viewport={{ once: true, amount: 0.08 }}
-                transition={{
-                  duration: 0.4,
-                  delay: Math.min((idx % 4) * 0.05, 0.2),
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="rounded-2xl sm:rounded-3xl bg-white/[0.05] border border-white/10 p-3.5 sm:p-5 hover:bg-white/[0.09] hover:border-teal-400/50 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-start"
+              <li
+                key={item.title}
+                className="py-4 sm:py-5 flex items-start gap-4"
               >
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-teal-500/15 border border-teal-400/25 flex items-center justify-center mb-3 sm:mb-4 shrink-0">
-                  <FeatureIcon name={item.iconName} />
+                <div className="w-11 h-11 rounded-xl bg-mint-100 flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5 text-teal-700" aria-hidden="true" />
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
-                  {item.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1.5 sm:mt-2 leading-relaxed">
-                  {item.description}
-                </p>
-              </motion.div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold text-navy-900">
+                    {item.title}
+                  </h3>
+                  <p className="text-base text-slate-600 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     </section>
   );

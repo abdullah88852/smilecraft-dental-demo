@@ -20,6 +20,7 @@ export interface Treatment {
   overview: string;
   educationalSummary: string;
   typicalDuration: string;
+  samplePriceRange: string;
   image: string;
   imageAlt: string;
   visitSteps: string[];
@@ -142,6 +143,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "General dentistry forms the foundation of long-term oral wellness. During an introductory check-up, a clinician typically reviews medical and dental history, checks enamel and gum surfaces, evaluates existing restorations, and discusses preventive daily habits tailored to everyday comfort.",
     typicalDuration: "30–45 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹500 – ₹900 (Demo)",
     image: "/images/gallery-consult-lounge.jpg",
     imageAlt:
       "Demo consultation lounge where a clinician discusses a digital dental scan on a tablet with an adult patient",
@@ -179,6 +181,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Professional scaling and polishing helps clean areas along the gumline and between teeth where routine brushing may leave calcified deposits. Following surface smoothing, clinicians often share gentle brushing and flossing techniques tailored to sensitive gums.",
     typicalDuration: "35–45 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹1,200 – ₹2,000 (Demo)",
     image: "/images/treatment-cleaning.jpg",
     imageAlt:
       "Ultrasonic dental scaler and polished mirror neatly arranged in a sunlit preventive hygiene suite (licensed demo illustration)",
@@ -216,6 +219,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Endodontic therapy focuses on cleaning and sealing the inner pulp space of a tooth when deep decay or injury affects inner tissue. Preserving a natural tooth root supports normal biting function alongside an appropriate protective restoration afterward.",
     typicalDuration: "60–90 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹4,000 – ₹7,500 (Demo)",
     image: "/images/treatment-root-canal.jpg",
     imageAlt:
       "Modern dental operatory equipped with precision microscope and molar wireframe screen (licensed demo scene)",
@@ -253,6 +257,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Orthodontic braces use gentle, controlled forces via ceramic or metallic brackets and wires to gradually guide tooth alignment and bite balance. Consultations review crowding, spacing, jaw harmony, and maintenance routines.",
     typicalDuration: "45 mins consult (Est. Demo)",
+    samplePriceRange: "Sample consult: ₹500 (Demo plan varies)",
     image: "/images/treatment-braces.jpg",
     imageAlt:
       "Ceramic orthodontic bracket model with archwire on a clean studio plinth (demo dental display)",
@@ -290,6 +295,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Clear aligners are custom-formed transparent trays worn sequentially over daily hours to guide mild-to-moderate orthodontic tooth movements. Being removable during meals and brushing makes daily hygiene straightforward when trays are worn consistently as directed.",
     typicalDuration: "45 mins consult (Est. Demo)",
+    samplePriceRange: "Sample scan consult: ₹500 – ₹1,500 (Demo)",
     image: "/images/treatment-aligners.jpg",
     imageAlt:
       "Pair of crystal-clear removable orthodontic aligner trays beside a compact studio storage case (demo illustration)",
@@ -327,6 +333,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "A dental implant functions as a biocompatible root support placed into healed jawbone to anchor an artificial tooth crown, bridge, or denture. Careful diagnostic imaging ensures safe anatomy review and realistic healing timelines.",
     typicalDuration: "45–60 mins consult (Est. Demo)",
+    samplePriceRange: "Sample implant guide: ₹25,000 – ₹45,000 (Demo)",
     image: "/images/treatment-implants.jpg",
     imageAlt:
       "Cutaway display model of a titanium dental implant fixture, abutment, and porcelain crown (demo display)",
@@ -364,6 +371,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Supervised teeth whitening begins with an enamel and restoration check because existing crowns or composite fillings do not lighten like natural enamel. Protective gum barriers and buffered gels are selected with sensitivity history in mind.",
     typicalDuration: "45–60 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹7,500 – ₹14,000 (Demo)",
     image: "/images/treatment-whitening.jpg",
     imageAlt:
       "Warm sunlit portrait showing a healthy natural smile in a boutique interior setting (licensed demo photography)",
@@ -401,6 +409,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Cosmetic dentistry blends dental health with visual harmony. Options range from minimally invasive composite edge bonding and recontouring to crafted porcelain veneers—always emphasizing functional bite balance and conservative enamel care.",
     typicalDuration: "45–60 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹3,500 – ₹12,000+ (Demo)",
     image: "/images/treatment-cosmetic.jpg",
     imageAlt:
       "Porcelain shade guide matched beside a ceramic dental arch model on a sunlit studio desk (demo visual)",
@@ -438,6 +447,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "Pediatric dental care introduces children to clinic spaces gently through clear, kid-friendly explanations. Visits track jaw growth, baby tooth transition, pit-and-fissure protection, and upbeat daily brushing habits alongside parents.",
     typicalDuration: "30 mins (Est. Demo)",
+    samplePriceRange: "Sample range: ₹500 – ₹1,200 (Demo)",
     image: "/images/treatment-pediatric.jpg",
     imageAlt:
       "Daylight-filled child-friendly dental check-up suite with soft pastel teal chair and warm oak shelving (demo interior)",
@@ -475,6 +485,7 @@ export const TREATMENTS: Treatment[] = [
     educationalSummary:
       "A dental crown encloses the visible portion of a tooth that has experienced extensive fractures, large worn fillings, or prior root canal therapy. Modern digital impressions and shaded ceramics aim to restore chewing strength seamlessly.",
     typicalDuration: "45–60 mins consult (Est. Demo)",
+    samplePriceRange: "Sample range: ₹6,000 – ₹14,000 (Demo)",
     image: "/images/treatment-crowns.jpg",
     imageAlt:
       "Monolithic zirconia and layered porcelain dental crowns displayed on frosted glass over navy slate (demo macro shot)",
@@ -899,3 +910,60 @@ export const DEMO_TIME_SLOTS = {
   Afternoon: ["01:30 PM", "02:30 PM", "03:30 PM", "04:15 PM"],
   Evening: ["05:30 PM", "06:15 PM", "07:00 PM", "07:30 PM"],
 };
+
+export interface NeedSelectorOption {
+  id: string;
+  label: string;
+  shortHint: string;
+  treatmentId: string;
+  nonDiagnosticNote: string;
+  iconName: "ShieldCheck" | "Sparkles" | "ScanFace" | "Layers" | "Baby";
+}
+
+export const NEED_SELECTOR_OPTIONS: NeedSelectorOption[] = [
+  {
+    id: "tooth-pain",
+    label: "Tooth pain",
+    shortHint: "Sensitivity or discomfort evaluation",
+    treatmentId: "root-canal",
+    nonDiagnosticNote:
+      "An in-person check and digital X-ray help a dentist assess tooth pain, sensitivity, or deep decay safely before recommending care.",
+    iconName: "ShieldCheck",
+  },
+  {
+    id: "cleaning",
+    label: "Cleaning",
+    shortHint: "Routine scaling & gum care",
+    treatmentId: "teeth-cleaning",
+    nonDiagnosticNote:
+      "Gentle ultrasonic scaling and surface polishing support everyday gum comfort and help clear plaque or coffee stains.",
+    iconName: "Sparkles",
+  },
+  {
+    id: "straighten-teeth",
+    label: "Straighten teeth",
+    shortHint: "Clear aligners & braces review",
+    treatmentId: "clear-aligners",
+    nonDiagnosticNote:
+      "Compare removable clear aligners and traditional braces side by side after a digital bite evaluation with a clinician.",
+    iconName: "ScanFace",
+  },
+  {
+    id: "missing-tooth",
+    label: "Missing tooth",
+    shortHint: "Implant & crown planning",
+    treatmentId: "dental-implants",
+    nonDiagnosticNote:
+      "A staged consultation reviews 3D imaging, bone support, and natural-looking tooth replacement options such as implants or bridges.",
+    iconName: "Layers",
+  },
+  {
+    id: "child-visit",
+    label: "Child's visit",
+    shortHint: "Gentle pediatric check-ups",
+    treatmentId: "pediatric-dentistry",
+    nonDiagnosticNote:
+      "Friendly tell-show-do check-ups check baby and permanent tooth development while helping young visitors feel at ease.",
+    iconName: "Baby",
+  },
+];

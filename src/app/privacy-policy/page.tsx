@@ -10,17 +10,17 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <Navbar />
-      <main id="main-content" className="flex-1 pt-28 pb-20">
+      <main id="main-content" className="flex-1 py-10 sm:py-14">
         <article className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
-            Clinic Legal Review Draft — {clinicConfig.clinic.name}
-          </div>
+          <p className="inline-block px-3 py-1 rounded-full bg-mint-100 text-sm font-medium text-teal-800">
+            Legal review draft · {clinicConfig.clinic.name}
+          </p>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900">
-            Privacy Policy
+          <h1 className="text-3xl sm:text-4xl font-bold text-navy-900">
+            Privacy policy
           </h1>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+          <div className="rounded-xl border border-slate-200 bg-mint-50 px-4 py-3 text-sm sm:text-base text-navy-900 leading-relaxed">
             <strong>Notice:</strong> This document is prepared as a structured draft for review by the clinic&apos;s legal counsel prior to production onboarding and does not independently establish statutory or regulatory compliance. While the site remains in portfolio demo mode, only fictional test data should be entered.
           </div>
 
@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl font-bold text-navy-900">
               1. Minimum Necessary Information Collected
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-base text-slate-600 leading-relaxed">
               The appointment request popup collects only minimal scheduling contact information: full name, 10-digit Indian mobile number (+91), requested clinic visit date, preferred dentist selection (or &ldquo;Any Available Dentist&rdquo;), and optional email address. Where needed, clinic reception may record patient age or guardian verification details directly at the desk. The online booking form does <strong>not</strong> collect medical histories, clinical diagnoses, dental X-rays, prescriptions, or payment card/UPI PIN credentials.
             </p>
           </section>

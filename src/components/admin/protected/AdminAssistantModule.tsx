@@ -219,64 +219,64 @@ export function AdminAssistantModule({
   return (
     <div className="space-y-5">
       {/* Status Banner */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3 text-xs">
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3 text-xs shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Bot className="w-5 h-5 text-teal-600" />
-            <span className="text-sm font-extrabold text-navy-900">
-              WhatsApp AI Clinic Information Assistant
+            <Bot className="w-5 h-5 text-teal-700" />
+            <span className="text-sm font-bold text-navy-900">
+              WhatsApp AI clinic information assistant
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
             <span
-              className={`px-2.5 py-1 rounded-full font-bold border ${
+              className={`px-2.5 py-1 rounded-full font-medium border ${
                 waConnected
-                  ? "bg-teal-50 border-teal-200 text-teal-800"
-                  : "bg-amber-50 border-amber-300 text-amber-900"
+                  ? "bg-mint-100 border-teal-200 text-teal-900"
+                  : "bg-amber-50 border-amber-200 text-amber-900"
               }`}
             >
-              WhatsApp Cloud API: {waConnected ? "Connected" : "Not Connected (Disabled)"}
+              WhatsApp Cloud API: {waConnected ? "Connected" : "Preview only"}
             </span>
             <span
-              className={`px-2.5 py-1 rounded-full font-bold border ${
+              className={`px-2.5 py-1 rounded-full font-medium border ${
                 aiStatus?.configured
-                  ? "bg-teal-50 border-teal-200 text-teal-800"
+                  ? "bg-mint-100 border-teal-200 text-teal-900"
                   : "bg-slate-100 border-slate-200 text-slate-700"
               }`}
             >
-              AI Model: {aiStatus?.configured ? `${aiStatus.provider.toUpperCase()} (${aiStatus.model})` : "Demo FAQ Dataset Only"}
+              AI model:{" "}
+              {aiStatus?.configured
+                ? `${aiStatus.provider.toUpperCase()} (${aiStatus.model})`
+                : "Approved FAQ dataset only"}
             </span>
           </div>
         </div>
 
-        <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3 flex items-start gap-2 text-amber-950">
-          <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <div className="rounded-xl bg-mint-50/70 border border-teal-200 p-3 flex items-start gap-2 text-navy-900">
+          <ShieldAlert className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
           <span>
-            <strong>Medical Safety Guardrail Enforced:</strong> Answers approved general clinic
-            info only. Never diagnoses symptoms, prescribes medicine, or replaces a dentist.
-            Emergency inputs immediately instruct urgent care; unknown queries route to{" "}
-            <strong>Talk to Reception</strong> and log below.
+            <strong>Safety guardrail:</strong> Answers approved general clinic questions only. Never diagnoses symptoms or suggests medicines; unknown queries hand off to reception.
           </span>
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">
           {[
-            { id: "preview", label: "Demo Preview Sandbox" },
-            { id: "kb", label: `Approved Knowledge Base (${(data.faqs ?? []).length})` },
-            { id: "inbox", label: `Conversation Inbox & Handoff (${conversations.length})` },
+            { id: "preview", label: "Preview sandbox" },
+            { id: "kb", label: `Approved FAQs (${(data.faqs ?? []).length})` },
+            { id: "inbox", label: `Inbox & handoff (${conversations.length})` },
             {
               id: "unanswered",
-              label: `Unanswered Log (${(data.unansweredQuestions ?? []).filter((u) => u.resolution_status === "OPEN").length})`,
+              label: `Unanswered (${(data.unansweredQuestions ?? []).filter((u) => u.resolution_status === "OPEN").length})`,
             },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id as typeof subTab)}
-              className={`px-3.5 py-2 rounded-xl font-bold transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3.5 rounded-xl font-semibold transition-colors duration-150 cursor-pointer ${
                 subTab === t.id
                   ? "bg-navy-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  : "bg-slate-100 text-slate-700 hover:bg-mint-50 hover:text-navy-900"
               }`}
             >
               {t.label}

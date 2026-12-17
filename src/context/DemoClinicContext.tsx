@@ -84,7 +84,11 @@ interface DemoClinicContextValue {
   dismissStorageNotice: () => void;
   isBookingModalOpen: boolean;
   preferredDentistPreset: string | null;
-  openBookingModal: (preferredDentistId?: string) => void;
+  preferredTreatmentPreset: string | null;
+  openBookingModal: (
+    preferredDentistId?: string,
+    preferredTreatmentId?: string
+  ) => void;
   closeBookingModal: () => void;
   addDemoAppointment: (input: NewDemoAppointmentInput) => void;
   updateAppointmentStatus: (id: string, status: AdminAppointmentStatus) => void;
@@ -136,12 +140,19 @@ export function DemoClinicProvider({ children }: { children: ReactNode }) {
   const [preferredDentistPreset, setPreferredDentistPreset] = useState<
     string | null
   >(null);
+  const [preferredTreatmentPreset, setPreferredTreatmentPreset] = useState<
+    string | null
+  >(null);
   const hydratedRef = useRef(false);
 
-  const openBookingModal = useCallback((preferredDentistId?: string) => {
-    setPreferredDentistPreset(preferredDentistId || "any");
-    setIsBookingModalOpen(true);
-  }, []);
+  const openBookingModal = useCallback(
+    (preferredDentistId?: string, preferredTreatmentId?: string) => {
+      setPreferredDentistPreset(preferredDentistId || "any");
+      setPreferredTreatmentPreset(preferredTreatmentId || null);
+      setIsBookingModalOpen(true);
+    },
+    []
+  );
 
   const closeBookingModal = useCallback(() => {
     setIsBookingModalOpen(false);
@@ -670,6 +681,7 @@ export function DemoClinicProvider({ children }: { children: ReactNode }) {
       dismissStorageNotice,
       isBookingModalOpen,
       preferredDentistPreset,
+      preferredTreatmentPreset,
       openBookingModal,
       closeBookingModal,
       addDemoAppointment,
@@ -696,6 +708,7 @@ export function DemoClinicProvider({ children }: { children: ReactNode }) {
       dismissStorageNotice,
       isBookingModalOpen,
       preferredDentistPreset,
+      preferredTreatmentPreset,
       openBookingModal,
       closeBookingModal,
       addDemoAppointment,

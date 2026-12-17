@@ -5,6 +5,7 @@ import { useDemoClinic } from "@/context/DemoClinicContext";
 
 interface BookAppointmentButtonProps {
   preferredDentistId?: string;
+  preferredTreatmentId?: string;
   className?: string;
   onAfterTrigger?: () => void;
   children?: ReactNode;
@@ -13,6 +14,7 @@ interface BookAppointmentButtonProps {
 
 export function BookAppointmentButton({
   preferredDentistId,
+  preferredTreatmentId,
   className = "",
   onAfterTrigger,
   children,
@@ -26,11 +28,11 @@ export function BookAppointmentButton({
       aria-label={ariaLabel}
       onClick={() => {
         onAfterTrigger?.();
-        openBookingModal(preferredDentistId);
+        openBookingModal(preferredDentistId, preferredTreatmentId);
       }}
       className={className}
     >
-      {children ?? "Book Appointment"}
+      {children ?? "Book appointment"}
     </button>
   );
 }

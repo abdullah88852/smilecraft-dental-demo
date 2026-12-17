@@ -10,6 +10,7 @@ export function AppointmentPopupModal() {
   const {
     isBookingModalOpen,
     preferredDentistPreset,
+    preferredTreatmentPreset,
     closeBookingModal,
   } = useDemoClinic();
 
@@ -52,26 +53,26 @@ export function AppointmentPopupModal() {
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl lg:max-w-3xl bg-white sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200/80"
+            className="w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl lg:max-w-3xl bg-white sm:rounded-2xl shadow-lg flex flex-col overflow-hidden border border-slate-200"
           >
             {/* Modal Header */}
-            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-navy-900 text-white flex items-center justify-between gap-3 shrink-0 border-b border-white/10">
+            <div className="px-4 sm:px-6 py-3.5 bg-navy-900 text-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-400/35 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-teal-700/40 flex items-center justify-center shrink-0">
                   <CalendarCheck
-                    className="w-4 h-4 text-teal-300"
+                    className="w-5 h-5 text-white"
                     aria-hidden="true"
                   />
                 </div>
                 <div className="min-w-0">
                   <h2
                     id="appointment-popup-title"
-                    className="text-sm sm:text-base font-extrabold tracking-tight truncate"
+                    className="text-base sm:text-lg font-semibold tracking-tight truncate"
                   >
-                    Book Appointment — SmileCraft Dental Studio
+                    Book an appointment
                   </h2>
-                  <p className="text-[11px] text-teal-200 truncate">
-                    Single-screen appointment request • Hyderabad Clinic
+                  <p className="text-xs text-slate-200 truncate">
+                    SmileCraft Dental Studio · Demo request
                   </p>
                 </div>
               </div>
@@ -80,9 +81,9 @@ export function AppointmentPopupModal() {
                 type="button"
                 onClick={closeBookingModal}
                 aria-label="Close appointment popup"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="w-11 h-11 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -90,6 +91,7 @@ export function AppointmentPopupModal() {
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               <AppointmentBookingFlow
                 initialDentistId={preferredDentistPreset}
+                initialTreatmentId={preferredTreatmentPreset}
                 onCloseModal={closeBookingModal}
               />
             </div>

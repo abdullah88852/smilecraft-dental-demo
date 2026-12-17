@@ -13,18 +13,19 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { AdminDashboardSnapshot, DbPaymentRecord } from "./adminTypes";
+import { AdminEmptyState, PatientQuickContactLinks } from "./adminUiHelpers";
 
 const PAYMENT_STATUS_LABEL: Record<DbPaymentRecord["payment_status"], string> = {
   UNPAID: "Unpaid",
-  PARTIAL: "Partially Paid",
+  PARTIAL: "Partially paid",
   PAID: "Paid",
   REFUNDED: "Refunded",
 };
 
 const PAYMENT_STATUS_BADGE: Record<DbPaymentRecord["payment_status"], string> = {
   UNPAID: "bg-slate-100 text-slate-700 border-slate-200",
-  PARTIAL: "bg-amber-50 text-amber-800 border-amber-200",
-  PAID: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  PARTIAL: "bg-amber-50 text-amber-900 border-amber-200",
+  PAID: "bg-mint-100 text-teal-900 border-teal-200",
   REFUNDED: "bg-rose-50 text-rose-800 border-rose-200",
 };
 
@@ -160,39 +161,37 @@ export function AdminPaymentsModule({
 
   return (
     <div className="space-y-5">
-      {/* Pay at Clinic Independence Rule Notice */}
-      <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4 text-xs text-teal-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Pay at Clinic Notice & Sub-tabs */}
+      <div className="rounded-2xl bg-mint-50 border border-teal-200 p-4 text-xs text-navy-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <CreditCard className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
           <span>
-            <strong>PAY AT CLINIC ONLY:</strong> Online checkout / Razorpay is{" "}
-            <strong>disabled</strong>. Appointment confirmation and payment status remain
-            strictly independent. Consultation fee:{" "}
+            <strong>Pay at clinic:</strong> Online checkout is disabled. Appointment confirmation and payment status remain independent. Default fee:{" "}
             <strong>
               {configuredFee !== null && configuredFee !== undefined
-                ? `INR ${Number(configuredFee).toFixed(2)} (Clinic Configured)`
-                : "Not pre-configured (set in Clinic Settings or enter at reception)"}
+                ? `₹${Number(configuredFee).toFixed(2)}`
+                : "Set per visit"}
             </strong>
             .
           </span>
         </div>
 
-        <div className="flex gap-1.5 shrink-0">
+        <div className="flex flex-wrap gap-1.5 shrink-0">
           {(
             [
-              { id: "records", label: "Records & Receipts" },
-              { id: "reports", label: "Financial Reports" },
-              { id: "history", label: `Audit History (${(data.paymentHistory ?? []).length})` },
+              { id: "records", label: "Records & receipts" },
+              { id: "reports", label: "Financial reports" },
+              { id: "history", label: `Audit history (${(data.paymentHistory ?? []).length})` },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setViewMode(t.id)}
-              className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer transition-colors ${
+              className={`min-h-[36px] px-3 rounded-xl font-semibold cursor-pointer transition-colors duration-150 ${
                 viewMode === t.id
                   ? "bg-navy-900 text-white"
-                  : "bg-white border border-teal-200 text-navy-900 hover:bg-teal-100"
+                  : "bg-white border border-teal-200 text-navy-900 hover:bg-mint-100"
               }`}
             >
               {t.label}
@@ -204,43 +203,31 @@ export function AdminPaymentsModule({
       {/* Live DB KPI Summary Strip */}
       {rep && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Collected Today (IST)
-            </p>
-            <p className="text-xl font-extrabold text-emerald-700 mt-1">
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5">
+            <p className="text-xs font-medium text-slate-600">Collected today</p>
+            <p className="text-lg font-bold text-teal-800 mt-1">
               ₹{rep.collectedToday.toFixed(2)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Outstanding Balances
-            </p>
-            <p className="text-xl font-extrabold text-amber-700 mt-1">
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5">
+            <p className="text-xs font-medium text-slate-600">Outstanding balance</p>
+            <p className="text-lg font-bold text-amber-800 mt-1">
               ₹{rep.outstandingTotal.toFixed(2)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Paid Visits
-            </p>
-            <p className="text-xl font-extrabold text-navy-900 mt-1">
-              {rep.paidCount}
-            </p>
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5">
+            <p className="text-xs font-medium text-slate-600">Paid visits</p>
+            <p className="text-lg font-bold text-navy-900 mt-1">{rep.paidCount}</p>
           </div>
-          <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Unpaid / Partial
-            </p>
-            <p className="text-xl font-extrabold text-navy-900 mt-1">
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5">
+            <p className="text-xs font-medium text-slate-600">Unpaid / partial</p>
+            <p className="text-lg font-bold text-navy-900 mt-1">
               {rep.unpaidCount} / {rep.partialCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Net Collected
-            </p>
-            <p className="text-xl font-extrabold text-teal-700 mt-1">
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5 col-span-2 lg:col-span-1">
+            <p className="text-xs font-medium text-slate-600">Total net collected</p>
+            <p className="text-lg font-bold text-navy-900 mt-1">
               ₹{rep.totalNetCollected.toFixed(2)}
             </p>
           </div>
@@ -508,9 +495,11 @@ export function AdminPaymentsModule({
           {/* Payment Records & Receipts List */}
           <div className="space-y-2.5">
             {filteredPayments.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">
-                No payment records match the current filters.
-              </div>
+              <AdminEmptyState
+                icon={<IndianRupee className="w-5 h-5" />}
+                title="No payment records match"
+                description="Adjust your search or status filter, or record a consultation payment above."
+              />
             ) : (
               filteredPayments.map((pay) => {
                 const canIssueReceipt =
@@ -522,59 +511,62 @@ export function AdminPaymentsModule({
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold px-2 py-0.5 rounded bg-navy-900 text-white text-[11px]">
-                          {pay.receipt_number || "No Receipt Yet"}
+                        <span className="font-mono font-semibold px-2 py-0.5 rounded bg-navy-900 text-white text-[11px]">
+                          {pay.receipt_number || "No receipt"}
                         </span>
-                        <span className="font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-navy-900 text-[11px]">
+                        <span className="font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-navy-900 text-[11px]">
                           {pay.appointment?.booking_ref || "Visit"}
                         </span>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold border text-[11px] ${PAYMENT_STATUS_BADGE[pay.payment_status]}`}
+                          className={`px-2.5 py-0.5 rounded-full font-semibold border text-[11px] ${PAYMENT_STATUS_BADGE[pay.payment_status]}`}
                         >
                           {PAYMENT_STATUS_LABEL[pay.payment_status]}
                         </span>
-                        <span className="text-[11px] text-slate-500 font-semibold">
-                          Appt Status: {pay.appointment?.status || "-"}
-                        </span>
                       </div>
-                      <p className="font-extrabold text-navy-900 text-sm">
+                      <p className="font-semibold text-navy-900 text-sm">
                         {pay.patient?.full_name} ({pay.patient?.mobile_e164})
                       </p>
                       <p className="text-slate-600">
-                        Fee: <strong>₹{Number(pay.total_amount).toFixed(2)}</strong> • Paid:{" "}
-                        <strong className="text-emerald-700">
+                        Fee: <strong>₹{Number(pay.total_amount).toFixed(2)}</strong> · Paid:{" "}
+                        <strong className="text-teal-800">
                           ₹{Number(pay.amount_paid).toFixed(2)}
                         </strong>{" "}
-                        • Balance:{" "}
+                        · Balance:{" "}
                         <strong className="text-amber-800">
                           ₹{Number(pay.outstanding_balance ?? 0).toFixed(2)}
                         </strong>
                         {Number(pay.refunded_amount) > 0 && (
                           <span className="text-rose-700">
                             {" "}
-                            • Refunded: ₹{Number(pay.refunded_amount).toFixed(2)}
+                            · Refunded: ₹{Number(pay.refunded_amount).toFixed(2)}
                           </span>
                         )}{" "}
-                        • Method: <strong>{pay.payment_method || "Pending"}</strong>
+                        · Method: <strong>{pay.payment_method || "Pending"}</strong>
                         {pay.payment_date
-                          ? ` • Date: ${pay.payment_date.slice(0, 10)}`
+                          ? ` · Date: ${pay.payment_date.slice(0, 10)}`
                           : ""}
                       </p>
                       {pay.adjustment_reason && (
-                        <p className="text-[11px] text-amber-800 font-semibold">
-                          Audit Adjustment Note: {pay.adjustment_reason}
+                        <p className="text-[11px] text-amber-900 font-medium">
+                          Adjustment note: {pay.adjustment_reason}
                         </p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <PatientQuickContactLinks
+                        mobileE164={pay.patient?.mobile_e164}
+                        patientName={pay.patient?.full_name}
+                        bookingRef={pay.appointment?.booking_ref}
+                        compact
+                      />
                       <button
                         type="button"
                         onClick={() => loadForAdjustment(pay)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 font-bold text-navy-900 hover:bg-slate-50 cursor-pointer"
+                        className="min-h-[36px] inline-flex items-center gap-1 px-3 rounded-xl border border-slate-300 font-semibold text-navy-900 hover:bg-mint-50 cursor-pointer"
                       >
-                        <Edit3 className="w-3.5 h-3.5 text-teal-600" />
-                        <span>Adjust Payment</span>
+                        <Edit3 className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Adjust</span>
                       </button>
                       {canIssueReceipt ? (
                         <>
@@ -582,23 +574,23 @@ export function AdminPaymentsModule({
                             href={`/api/admin/payments/${pay.id}/receipt?view=1`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 font-bold text-teal-900 hover:bg-teal-100"
+                            className="min-h-[36px] inline-flex items-center gap-1 px-3 rounded-xl bg-mint-50 border border-teal-200 font-semibold text-teal-900 hover:bg-mint-100"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>View Receipt</span>
+                            <span>View receipt</span>
                           </a>
                           <a
                             href={`/api/admin/payments/${pay.id}/receipt`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-navy-900 text-white font-bold hover:bg-teal-700"
+                            className="min-h-[36px] inline-flex items-center gap-1 px-3 rounded-xl bg-navy-900 text-white font-semibold hover:bg-teal-700"
                           >
                             <FileDown className="w-3.5 h-3.5 text-teal-300" />
-                            <span>Download Receipt PDF</span>
+                            <span>PDF</span>
                           </a>
                         </>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 font-semibold">
+                        <span className="min-h-[36px] inline-flex items-center gap-1 px-3 rounded-xl bg-slate-100 text-slate-600 font-medium">
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>Receipt after payment</span>
                         </span>

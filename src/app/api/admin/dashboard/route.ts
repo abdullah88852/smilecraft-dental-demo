@@ -125,6 +125,23 @@ export async function GET() {
   }
 
   const rows = appointments ?? [];
+  const dentistPatientIds = new Set(rows.map((r) => r.patient_id));
+  const dentistApptIds = new Set(rows.map((r) => r.id));
+
+  const scopedPatients =
+    staff.role === "dentist"
+      ? (patients ?? []).filter((p) => dentistPatientIds.has(p.id))
+      : (patients ?? []);
+
+  const scopedFollowUps =
+    staff.role === "dentist"
+      ? (followUps ?? []).filter(
+          (f) =>
+            (staff.linkedDentistId && f.dentist_id === staff.linkedDentistId) ||
+            dentistApptIds.has(f.appointment_id)
+        )
+      : (followUps ?? []);
+
   const stats = {
     total: rows.length,
     today: rows.filter(
@@ -135,6 +152,11 @@ export async function GET() {
     ).length,
     pending: rows.filter(
       (r) => r.status === "PENDING" || r.status === "CLARIFICATION_REQUESTED"
+    ).length,
+    overduePending: rows.filter(
+      (r) =>
+        (r.status === "PENDING" || r.status === "CLARIFICATION_REQUESTED") &&
+        r.requested_date < todayIst
     ).length,
     confirmed: rows.filter((r) => r.status === "CONFIRMED").length,
     arrivedToday: rows.filter(
@@ -243,13 +265,13 @@ export async function GET() {
     todayIst,
     stats,
     appointments: rows,
-    patients: patients ?? [],
+    patients: scopedPatients,
     dentists: dentists ?? [],
     schedules: schedules ?? [],
     exceptions: exceptions ?? [],
     notificationJobs: notificationJobs ?? [],
     notificationLogs: notificationLogs ?? [],
-    followUps: followUps ?? [],
+    followUps: scopedFollowUps,
     payments: paymentRows,
     paymentHistory: paymentHistory ?? [],
     paymentReports,

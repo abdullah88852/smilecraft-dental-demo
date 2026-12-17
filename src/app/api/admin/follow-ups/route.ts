@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireStaffSession, writeAuditLog } from "@/lib/auth/staffSession";
+import { getTodayIstDateIso } from "@/lib/timezone/ist";
 import { isWhatsAppCloudConfigured } from "@/lib/whatsapp/cloudApi";
 
 const ScheduleFollowUpSchema = z.object({
@@ -65,12 +66,19 @@ export async function POST(request: NextRequest) {
   if (input.action === "cancel") {
     const { data: fRow } = await adminDb
       .from("follow_up_schedules")
-      .select("id, notification_job_id, appointment_id")
+      .select("id, notification_job_id, appointment_id, dentist_id")
       .eq("id", input.followUpId)
       .maybeSingle();
 
     if (!fRow) {
       return NextResponse.json({ error: "Follow-up record not found." }, { status: 404 });
+    }
+
+    if (staff.role === "dentist" && fRow.dentist_id !== staff.linkedDentistId) {
+      return NextResponse.json(
+        { error: "Dentists can only cancel follow-ups assigned to them." },
+        { status: 403 }
+      );
     }
 
     await adminDb
@@ -99,6 +107,30 @@ export async function POST(request: NextRequest) {
   }
 
   if (input.action === "reschedule") {
+    if (input.scheduledDate < getTodayIstDateIso()) {
+      return NextResponse.json(
+        { error: "Follow-up date cannot be in the past (IST)." },
+        { status: 400 }
+      );
+    }
+
+    if (staff.role === "dentist") {
+      const { data: existingFollowUp } = await adminDb
+        .from("follow_up_schedules")
+        .select("dentist_id")
+        .eq("id", input.followUpId)
+        .maybeSingle();
+      if (!existingFollowUp) {
+        return NextResponse.json({ error: "Follow-up record not found." }, { status: 404 });
+      }
+      if (existingFollowUp.dentist_id !== staff.linkedDentistId) {
+        return NextResponse.json(
+          { error: "Dentists can only reschedule their own assigned follow-ups." },
+          { status: 403 }
+        );
+      }
+    }
+
     const timeNorm =
       input.scheduledTimeIst.length === 5
         ? `${input.scheduledTimeIst}:00`
@@ -147,6 +179,13 @@ export async function POST(request: NextRequest) {
   }
 
   // Schedule action: Strictly requires COMPLETED appointment + explicit post-visit consent
+  if (input.scheduledDate < getTodayIstDateIso()) {
+    return NextResponse.json(
+      { error: "Follow-up date cannot be scheduled in the past (IST)." },
+      { status: 400 }
+    );
+  }
+
   const { data: appt } = await adminDb
     .from("appointments")
     .select("id, patient_id, assigned_dentist_id, booking_ref, status")
@@ -155,6 +194,13 @@ export async function POST(request: NextRequest) {
 
   if (!appt) {
     return NextResponse.json({ error: "Appointment not found." }, { status: 404 });
+  }
+
+  if (staff.role === "dentist" && appt.assigned_dentist_id !== staff.linkedDentistId) {
+    return NextResponse.json(
+      { error: "Dentists can only schedule follow-ups for their own assigned appointments." },
+      { status: 403 }
+    );
   }
 
   if (appt.status !== "COMPLETED") {

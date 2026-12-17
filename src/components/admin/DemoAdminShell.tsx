@@ -99,15 +99,15 @@ export function DemoAdminShell() {
                 type="button"
                 onClick={() => setMobileSidebarOpen(true)}
                 aria-label="Open admin menu"
-                className="lg:hidden w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-navy-900 hover:bg-slate-50 cursor-pointer shrink-0"
+                className="lg:hidden w-11 h-11 rounded-xl border border-slate-200 flex items-center justify-center text-navy-900 hover:bg-mint-50 cursor-pointer shrink-0"
               >
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <p className="hidden sm:block text-[11px] font-bold uppercase tracking-wider text-teal-700 truncate">
-                  SmileCraft Dental Studio • Hyderabad
+                <p className="hidden sm:block text-xs font-semibold text-teal-700 truncate">
+                  SmileCraft Dental Studio · Hyderabad
                 </p>
-                <p className="text-sm sm:text-base font-extrabold text-navy-900 capitalize truncate">
+                <p className="text-base font-bold text-navy-900 capitalize truncate">
                   {activeSection.replace("-", " ")}
                 </p>
               </div>
@@ -117,20 +117,20 @@ export function DemoAdminShell() {
               <button
                 type="button"
                 onClick={() => setClearModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Clear Demo Data</span>
                 <span className="sm:hidden">Clear</span>
               </button>
 
               <Link
                 href="/book-appointment"
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold hover:bg-teal-100 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-mint-100 text-teal-800 border border-teal-200 text-xs sm:text-sm font-semibold hover:bg-teal-100 transition-colors whitespace-nowrap shrink-0"
               >
-                <span className="hidden sm:inline">Public Booking Demo</span>
+                <span className="hidden sm:inline">Public Booking</span>
                 <span className="sm:hidden">Book</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </header>

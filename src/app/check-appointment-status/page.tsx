@@ -15,7 +15,6 @@ import {
   Loader2,
   RefreshCw,
   Search,
-  ShieldCheck,
   Stethoscope,
   XCircle,
 } from "lucide-react";
@@ -178,35 +177,31 @@ function StatusTrackingContent() {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 space-y-6">
       <div className="space-y-2 text-center">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-xs font-bold text-teal-800">
-          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Private Appointment Status Tracking</span>
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">
-          Check Appointment Status
+        <h1 className="text-2xl sm:text-4xl font-bold text-navy-900">
+          Check appointment status
         </h1>
-        <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
-          Open your private tracking link or verify with your booking reference and
-          registered mobile number. No patient account or password is required.
+        <p className="text-base text-slate-600 max-w-lg mx-auto">
+          Open your private link or enter your booking reference and registered mobile
+          number.
         </p>
       </div>
 
       {/* Mode Switch & Lookup Form */}
-      <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+      <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm">
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-mint-50 border border-slate-200">
           <button
             type="button"
             onClick={() => {
               setMode("token");
               setError(null);
             }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
               mode === "token"
-                ? "bg-white text-navy-900 shadow-sm"
-                : "text-slate-600 hover:text-navy-900"
+                ? "bg-teal-700 text-white"
+                : "text-navy-900 hover:bg-white"
             }`}
           >
-            Private Tracking Token
+            Tracking token
           </button>
           <button
             type="button"
@@ -214,13 +209,13 @@ function StatusTrackingContent() {
               setMode("lookup");
               setError(null);
             }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[44px] py-2 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
               mode === "lookup"
-                ? "bg-white text-navy-900 shadow-sm"
-                : "text-slate-600 hover:text-navy-900"
+                ? "bg-teal-700 text-white"
+                : "text-navy-900 hover:bg-white"
             }`}
           >
-            Booking Ref + Mobile
+            Ref + Mobile
           </button>
         </div>
 
@@ -229,9 +224,9 @@ function StatusTrackingContent() {
             <div>
               <label
                 htmlFor="tracking-token-input"
-                className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+                className="block text-sm font-semibold text-navy-900 mb-1.5"
               >
-                Private Tracking Token <span className="text-rose-600">*</span>
+                Private tracking token <span className="text-rose-600">*</span>
               </label>
               <div className="relative">
                 <KeyRound
@@ -243,10 +238,10 @@ function StatusTrackingContent() {
                   type="text"
                   required
                   minLength={24}
-                  placeholder="Paste the private tracking token from your booking receipt"
+                  placeholder="Paste private tracking token"
                   value={trackingToken}
                   onChange={(e) => setTrackingToken(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm font-mono text-navy-900 focus:outline-none focus:border-teal-600"
+                  className="w-full min-h-[46px] rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-base font-mono text-navy-900 focus:outline-none focus:border-teal-700"
                 />
               </div>
             </div>
@@ -255,9 +250,9 @@ function StatusTrackingContent() {
               <div>
                 <label
                   htmlFor="track-ref"
-                  className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+                  className="block text-sm font-semibold text-navy-900 mb-1.5"
                 >
-                  Booking Reference <span className="text-rose-600">*</span>
+                  Booking reference <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="track-ref"
@@ -266,15 +261,15 @@ function StatusTrackingContent() {
                   placeholder="SC-2026-1234"
                   value={bookingRef}
                   onChange={(e) => setBookingRef(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono uppercase text-navy-900 focus:outline-none focus:border-teal-600"
+                  className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-mono uppercase text-navy-900 focus:outline-none focus:border-teal-700"
                 />
               </div>
               <div>
                 <label
                   htmlFor="track-mobile"
-                  className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5"
+                  className="block text-sm font-semibold text-navy-900 mb-1.5"
                 >
-                  Registered Mobile (+91) <span className="text-rose-600">*</span>
+                  Registered mobile (+91) <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="track-mobile"
@@ -283,7 +278,7 @@ function StatusTrackingContent() {
                   placeholder="+91 98765 43210"
                   value={mobileNumber}
                   onChange={(e) => setMobileNumber(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:border-teal-600"
+                  className="w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2.5 text-base text-navy-900 focus:outline-none focus:border-teal-700"
                 />
               </div>
             </div>
@@ -292,7 +287,7 @@ function StatusTrackingContent() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-xs font-semibold text-rose-800"
+              className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-3 flex items-start gap-2 text-sm font-medium text-rose-800"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
@@ -302,14 +297,14 @@ function StatusTrackingContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-navy-900 text-white text-sm font-bold hover:bg-teal-700 disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-700 text-white text-base font-semibold hover:bg-navy-900 disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              <Search className="w-4 h-4 text-teal-300" />
+              <Search className="w-5 h-5" />
             )}
-            <span>Check Appointment Status</span>
+            <span>Check appointment status</span>
           </button>
         </form>
       </div>
@@ -444,9 +439,9 @@ function StatusTrackingContent() {
 
 export default function CheckAppointmentStatusPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-mint-50 text-navy-900">
       <Navbar />
-      <main id="main-content" className="flex-1 pt-24 pb-20">
+      <main id="main-content" className="flex-1 py-10 sm:py-14">
         <Suspense
           fallback={
             <div className="max-w-2xl mx-auto px-4 py-12 text-center text-xs text-slate-500">

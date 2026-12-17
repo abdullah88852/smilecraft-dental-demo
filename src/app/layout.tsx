@@ -8,52 +8,30 @@ import { GoogleAnalyticsLoader } from "@/components/seo/GoogleAnalyticsLoader";
 import { SiteFloatingWidgets } from "@/components/SiteFloatingWidgets";
 import "./globals.css";
 
-const plusJakarta = localFont({
+const figtree = localFont({
   src: [
     {
-      path: "../../public/fonts/plus-jakarta-sans-latin-400.woff2",
+      path: "../../public/fonts/figtree-latin-400.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "../../public/fonts/plus-jakarta-sans-latin-500.woff2",
+      path: "../../public/fonts/figtree-latin-500.woff2",
       weight: "500",
       style: "normal",
     },
     {
-      path: "../../public/fonts/plus-jakarta-sans-latin-600.woff2",
+      path: "../../public/fonts/figtree-latin-600.woff2",
       weight: "600",
       style: "normal",
     },
     {
-      path: "../../public/fonts/plus-jakarta-sans-latin-700.woff2",
+      path: "../../public/fonts/figtree-latin-700.woff2",
       weight: "700",
       style: "normal",
     },
-    {
-      path: "../../public/fonts/plus-jakarta-sans-latin-800.woff2",
-      weight: "800",
-      style: "normal",
-    },
   ],
-  variable: "--font-plus-jakarta",
-  display: "swap",
-});
-
-const instrumentSerif = localFont({
-  src: [
-    {
-      path: "../../public/fonts/instrument-serif-latin-400-normal.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../public/fonts/instrument-serif-latin-400-italic.woff2",
-      weight: "400",
-      style: "italic",
-    },
-  ],
-  variable: "--font-instrument-serif",
+  variable: "--font-figtree",
   display: "swap",
 });
 
@@ -79,9 +57,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${instrumentSerif.variable}`}
+      className={figtree.variable}
     >
-      <body className="font-sans antialiased bg-white text-navy-900">
+      <body className="font-sans text-base antialiased bg-white text-navy-900">
         <ClinicJsonLd />
         <GoogleAnalyticsLoader />
         <DemoClinicProvider>

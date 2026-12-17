@@ -4,8 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireStaffSession, writeAuditLog } from "@/lib/auth/staffSession";
 import {
   formatTime24To12Ist,
-  getIstDayOfWeek,
-  getTodayIstDateIso,
   normalizeTimeToHHMMSS,
 } from "@/lib/timezone/ist";
 import {
@@ -13,6 +11,7 @@ import {
   revokeAppointmentDocumentsAndTokens,
 } from "@/lib/documents/verificationService";
 import { orchestrateConfirmedAppointmentWhatsApp } from "@/lib/whatsapp/automationService";
+import { verifyServerSlotAvailability } from "@/lib/appointments/availabilityServer";
 
 const ActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -80,81 +79,14 @@ async function checkSlotAvailability(params: {
   timeHHMMSS: string;
   durationMinutes: number;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { adminDb, appointmentId, assignedDentistId, confirmedDate, timeHHMMSS, durationMinutes } = params;
-  const todayIst = getTodayIstDateIso();
-  if (confirmedDate < todayIst) {
-    return { ok: false, error: "Confirmed date cannot be in the past (IST)." };
-  }
-
-  const dow = getIstDayOfWeek(confirmedDate);
-  const { data: sched } = await adminDb
-    .from("dentist_schedules")
-    .select("*")
-    .eq("dentist_id", assignedDentistId)
-    .eq("day_of_week", dow)
-    .maybeSingle();
-
-  if (sched) {
-    if (!sched.is_working_day) {
-      return { ok: false, error: "Assigned dentist is not scheduled to work on that weekday." };
-    }
-    const startMins = Number(timeHHMMSS.slice(0, 2)) * 60 + Number(timeHHMMSS.slice(3, 5));
-    const endMins = startMins + durationMinutes;
-    const wStart = Number(sched.start_time_ist.slice(0, 2)) * 60 + Number(sched.start_time_ist.slice(3, 5));
-    const wEnd = Number(sched.end_time_ist.slice(0, 2)) * 60 + Number(sched.end_time_ist.slice(3, 5));
-    if (startMins < wStart || endMins > wEnd) {
-      return {
-        ok: false,
-        error: `Requested time (${formatTime24To12Ist(timeHHMMSS)}) falls outside dentist working hours (${sched.start_time_ist.slice(0, 5)}–${sched.end_time_ist.slice(0, 5)}).`,
-      };
-    }
-  } else if (dow === 0) {
-    return { ok: false, error: "Clinic is closed on Sundays." };
-  }
-
-  const { data: exceptions } = await adminDb
-    .from("dentist_schedule_exceptions")
-    .select("*")
-    .eq("exception_date", confirmedDate);
-
-  const reqStartMins = Number(timeHHMMSS.slice(0, 2)) * 60 + Number(timeHHMMSS.slice(3, 5));
-  const reqEndMins = reqStartMins + durationMinutes;
-
-  for (const ex of exceptions ?? []) {
-    if (ex.dentist_id !== null && ex.dentist_id !== assignedDentistId) continue;
-    if (ex.exception_type === "holiday") {
-      return { ok: false, error: `Selected date is marked as a holiday${ex.reason ? ` (${ex.reason})` : ""}.` };
-    }
-    if (ex.exception_type === "blocked_slot" && ex.start_time_ist && ex.end_time_ist) {
-      const bStart = Number(ex.start_time_ist.slice(0, 2)) * 60 + Number(ex.start_time_ist.slice(3, 5));
-      const bEnd = Number(ex.end_time_ist.slice(0, 2)) * 60 + Number(ex.end_time_ist.slice(3, 5));
-      if (reqStartMins < bEnd && reqEndMins > bStart) {
-        return { ok: false, error: `Selected time overlaps a blocked slot (${ex.start_time_ist.slice(0, 5)}–${ex.end_time_ist.slice(0, 5)}).` };
-      }
-    }
-  }
-
-  const { data: existingConfirmed } = await adminDb
-    .from("appointments")
-    .select("id, booking_ref, confirmed_time_ist, duration_minutes")
-    .eq("assigned_dentist_id", assignedDentistId)
-    .eq("confirmed_date", confirmedDate)
-    .eq("status", "CONFIRMED")
-    .neq("id", appointmentId);
-
-  for (const row of existingConfirmed ?? []) {
-    if (!row.confirmed_time_ist) continue;
-    const eStart = Number(row.confirmed_time_ist.slice(0, 2)) * 60 + Number(row.confirmed_time_ist.slice(3, 5));
-    const eEnd = eStart + (row.duration_minutes || 30);
-    if (reqStartMins < eEnd && reqEndMins > eStart) {
-      return {
-        ok: false,
-        error: `Conflict detected: overlaps existing booking ${row.booking_ref} at ${formatTime24To12Ist(row.confirmed_time_ist)}.`,
-      };
-    }
-  }
-
-  return { ok: true };
+  return verifyServerSlotAvailability({
+    adminDb: params.adminDb,
+    excludeAppointmentId: params.appointmentId,
+    assignedDentistId: params.assignedDentistId,
+    confirmedDate: params.confirmedDate,
+    timeHHMMSS: params.timeHHMMSS,
+    durationMinutes: params.durationMinutes,
+  });
 }
 
 export async function POST(

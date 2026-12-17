@@ -18,27 +18,24 @@ function resolveInitialOffset(
 ): { x?: number; y?: number; scale?: number } {
   switch (direction) {
     case "left":
-      return { x: -24, y: 6 };
+      return { x: -10, y: 8 };
     case "right":
-      return { x: 24, y: 6 };
-    case "bottom":
-      return { y: 20 };
+      return { x: 10, y: 8 };
     case "scale":
-      return { scale: 0.96, y: 10 };
+      return { scale: 0.98, y: 8 };
+    case "bottom":
     case "paired":
-      return Math.floor(index / 2) % 2 === 0
-        ? { x: -22, y: 8 }
-        : { x: 22, y: 8 };
     case "alternate":
     default:
-      return index % 2 === 0 ? { x: -22, y: 8 } : { x: 22, y: 8 };
+      void index;
+      return { y: 12 };
   }
 }
 
 export function RevealItem({
   children,
   index = 0,
-  direction = "alternate",
+  direction = "bottom",
   className,
 }: RevealItemProps) {
   const prefersReduced = useReducedMotion();
@@ -52,10 +49,10 @@ export function RevealItem({
     <motion.div
       initial={{ opacity: 0, ...offset }}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: 0.44,
-        delay: Math.min((index % 4) * 0.06, 0.22),
+        duration: 0.36,
+        delay: Math.min((index % 4) * 0.045, 0.16),
         ease: [0.22, 1, 0.36, 1],
       }}
       className={className}

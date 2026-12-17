@@ -183,6 +183,12 @@ export interface DbFollowUpSchedule {
   status: string;
 }
 
+export interface ClinicOpeningHourRow {
+  day: string;
+  time: string;
+  closed?: boolean;
+}
+
 export interface DbClinicConfiguration {
   clinic_name: string;
   tagline: string;
@@ -191,6 +197,7 @@ export interface DbClinicConfiguration {
   contact_email: string | null;
   address_line1: string | null;
   address_line2: string | null;
+  opening_hours?: ClinicOpeningHourRow[];
   default_slot_minutes: number;
   reminder_lead_minutes: number;
   follow_up_enabled: boolean;
@@ -276,6 +283,7 @@ export interface AdminDashboardSnapshot {
     total: number;
     today: number;
     pending: number;
+    overduePending?: number;
     confirmed: number;
     arrivedToday: number;
     cancelled: number;

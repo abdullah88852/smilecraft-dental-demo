@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Menu,
   X,
@@ -11,10 +11,12 @@ import {
   CalendarCheck,
   ChevronDown,
   ArrowRight,
+  MessageSquareText,
 } from "lucide-react";
 import { clinicConfig, isPhoneConfigured } from "@/config/clinicConfig";
 import { TREATMENTS } from "@/data/clinicData";
 import { BookAppointmentButton } from "./booking/BookAppointmentButton";
+import { FaqAssistantPanel } from "./FloatingAssistant";
 
 const TOP_LINKS = [
   { label: "Home", href: "/" },
@@ -31,15 +33,17 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [treatmentsOpen, setTreatmentsOpen] = useState(false);
   const [mobileTreatmentsOpen, setMobileTreatmentsOpen] = useState(false);
+  const [mobileFaqOpen, setMobileFaqOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const isBookingPage = pathname === "/book-appointment";
   const isTreatmentsActive = pathname.startsWith("/treatments");
   const phoneReady = isPhoneConfigured();
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 18);
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -48,7 +52,17 @@ export function Navbar() {
   useEffect(() => {
     setMobileOpen(false);
     setTreatmentsOpen(false);
+    setMobileFaqOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -90,34 +104,34 @@ export function Navbar() {
   };
 
   return (
+    <>
     <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
+      className={`sticky top-0 z-[70] transition-colors duration-200 ${
         isScrolled
-          ? "bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_6px_28px_-12px_rgba(11,31,58,0.12)]"
-          : "bg-white/85 backdrop-blur-sm border-b border-slate-100"
+          ? "bg-white border-b border-slate-200 shadow-sm"
+          : "bg-white border-b border-slate-200/80"
       }`}
     >
-      {/* Skip to Main Content for Keyboard Navigation */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-navy-900 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-navy-900 focus:text-white focus:text-sm focus:font-semibold"
       >
         Skip to main content
       </a>
 
       <nav
         aria-label="Primary Navigation"
-        className="max-w-7xl mx-auto px-3.5 sm:px-5 xl:px-8 h-14 sm:h-[4.25rem] flex items-center justify-between gap-2 xl:gap-4"
+        className="max-w-7xl mx-auto px-2.5 min-[400px]:px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-2"
       >
-        {/* Brand */}
+        {/* Brand Logo + Demo Website Marker */}
         <Link
           href="/"
-          className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-xl p-1 -ml-1 shrink-0"
+          className="flex items-center gap-1.5 sm:gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 rounded-lg p-0.5 sm:p-1 shrink-0 min-h-[44px]"
         >
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-navy-900 via-navy-800 to-teal-600 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-300 shrink-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-navy-900 flex items-center justify-center shrink-0">
             <svg
               viewBox="0 0 32 32"
-              className="w-4 h-4 sm:w-5 sm:h-5 text-white"
+              className="w-4 h-4 text-white"
               fill="none"
               aria-hidden="true"
             >
@@ -130,17 +144,13 @@ export function Navbar() {
               />
             </svg>
           </div>
-          <div className="leading-tight min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="block text-[13px] min-[360px]:text-sm sm:text-lg font-bold tracking-tight text-navy-900 whitespace-nowrap">
-                SmileCraft
-              </span>
-              <span className="inline-flex items-center px-1.5 py-[1px] rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider shrink-0">
-                Demo
-              </span>
-            </div>
-            <span className="hidden min-[360px]:block text-[9px] sm:text-[11px] font-medium uppercase tracking-[0.12em] text-teal-700 truncate">
-              Dental Studio
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="text-[14px] min-[400px]:text-base sm:text-lg font-bold tracking-tight text-navy-900 whitespace-nowrap">
+              SmileCraft
+            </span>
+            <span className="hidden min-[355px]:inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full bg-mint-100 text-teal-800 text-[11px] sm:text-xs font-medium shrink-0">
+              <span className="sm:hidden">Demo</span>
+              <span className="hidden sm:inline">Demo website</span>
             </span>
           </div>
         </Link>
@@ -154,10 +164,10 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`px-1.5 xl:px-3 py-2 rounded-lg text-[12.5px] xl:text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-2 rounded-lg text-sm xl:text-base transition-colors whitespace-nowrap min-h-[44px] inline-flex items-center ${
                   active
-                    ? "bg-teal-50 text-teal-800 font-bold"
-                    : "text-slate-700 hover:text-navy-900 hover:bg-teal-50/70"
+                    ? "text-teal-700 font-semibold bg-mint-100"
+                    : "text-navy-900 font-medium hover:bg-mint-50"
                 }`}
               >
                 {item.label}
@@ -177,15 +187,15 @@ export function Navbar() {
               onClick={() => setTreatmentsOpen((prev) => !prev)}
               aria-expanded={treatmentsOpen}
               aria-haspopup="menu"
-              className={`inline-flex items-center gap-1 px-1.5 xl:px-3 py-2 rounded-lg text-[12.5px] xl:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 rounded-lg text-sm xl:text-base transition-colors whitespace-nowrap cursor-pointer min-h-[44px] ${
                 isTreatmentsActive
-                  ? "bg-teal-50 text-teal-800 font-bold"
-                  : "text-slate-700 hover:text-navy-900 hover:bg-teal-50/70"
+                  ? "text-teal-700 font-semibold bg-mint-100"
+                  : "text-navy-900 font-medium hover:bg-mint-50"
               }`}
             >
               <span>Treatments</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                className={`w-4 h-4 transition-transform duration-200 ${
                   treatmentsOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -196,23 +206,23 @@ export function Navbar() {
               {treatmentsOpen && (
                 <motion.div
                   role="menu"
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
                   transition={{ duration: 0.16, ease: "easeOut" }}
-                  className="absolute left-0 top-full mt-2 w-[26rem] rounded-2xl bg-white border border-slate-200/90 shadow-[0_24px_54px_-18px_rgba(11,31,58,0.22)] p-3 z-50"
+                  className="absolute left-0 top-full mt-2 w-[25rem] rounded-2xl bg-white border border-slate-200 shadow-lg p-3 z-50"
                 >
                   <div className="flex items-center justify-between px-2.5 pb-2 mb-2 border-b border-slate-100">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                      Dental Care Guides
+                    <span className="text-sm font-semibold text-navy-900">
+                      Dental treatments
                     </span>
                     <Link
                       href="/treatments"
                       onClick={() => setTreatmentsOpen(false)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-navy-900 hover:text-teal-700"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-navy-900"
                     >
-                      <span>View All (10)</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      <span>View all ({TREATMENTS.length})</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                   </div>
 
@@ -226,14 +236,16 @@ export function Navbar() {
                           role="menuitem"
                           href={`/treatments/${treatment.id}`}
                           onClick={() => setTreatmentsOpen(false)}
-                          className={`px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors flex flex-col ${
+                          className={`px-2.5 py-2 rounded-xl text-sm transition-colors flex flex-col ${
                             activeItem
-                              ? "bg-teal-50 text-teal-800"
-                              : "text-navy-900 hover:bg-slate-50 hover:text-teal-700"
+                              ? "bg-mint-100 text-teal-800 font-semibold"
+                              : "text-navy-900 hover:bg-mint-50"
                           }`}
                         >
-                          <span className="truncate">{treatment.name}</span>
-                          <span className="text-[10px] font-medium text-slate-500">
+                          <span className="truncate font-medium">
+                            {treatment.name}
+                          </span>
+                          <span className="text-xs text-slate-500">
                             {treatment.category}
                           </span>
                         </Link>
@@ -252,10 +264,10 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`px-1.5 xl:px-3 py-2 rounded-lg text-[12.5px] xl:text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-2 rounded-lg text-sm xl:text-base transition-colors whitespace-nowrap min-h-[44px] inline-flex items-center ${
                   active
-                    ? "bg-teal-50 text-teal-800 font-bold"
-                    : "text-slate-700 hover:text-navy-900 hover:bg-teal-50/70"
+                    ? "text-teal-700 font-semibold bg-mint-100"
+                    : "text-navy-900 font-medium hover:bg-mint-50"
                 }`}
               >
                 {item.label}
@@ -264,70 +276,65 @@ export function Navbar() {
           })}
         </div>
 
-        {/* Primary Navbar CTA (Desktop, Tablet & Mobile) + Menu Button */}
+        {/* Action Cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <Link
-            href="/check-appointment-status"
-            aria-label="Check Appointment Status"
-            className={`hidden md:inline-flex items-center px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-[11px] xl:text-xs font-bold border transition-colors whitespace-nowrap ${
-              pathname === "/check-appointment-status"
-                ? "bg-teal-50 border-teal-300 text-teal-800"
-                : "border-slate-200 text-navy-900 hover:border-teal-500/60 hover:bg-teal-50/50"
-            }`}
-          >
-            <span className="xl:hidden">Check Status</span>
-            <span className="hidden xl:inline">Check Appointment Status</span>
-          </Link>
           {phoneReady && (
             <a
               href={`tel:${clinicConfig.contact.phoneE164}`}
-              aria-label={`Call ${clinicConfig.clinic.name} at ${clinicConfig.contact.phoneDisplay}`}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-navy-900 border border-slate-200 hover:border-teal-500/60 hover:bg-teal-50/50 transition-all whitespace-nowrap"
+              aria-label={`Call ${clinicConfig.clinic.name}`}
+              className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-navy-900 border border-slate-200 hover:bg-mint-50 min-h-[44px]"
             >
-              <Phone className="w-3.5 h-3.5 text-teal-600" aria-hidden="true" />
+              <Phone className="w-4 h-4 text-teal-700" aria-hidden="true" />
               <span>{clinicConfig.contact.phoneDisplay}</span>
             </a>
           )}
+
           <BookAppointmentButton
-            className={`inline-flex items-center gap-1.5 px-2.5 min-[430px]:px-3.5 lg:px-3 xl:px-4 py-1.5 sm:py-2 xl:py-2.5 rounded-xl text-[11px] min-[430px]:text-xs xl:text-sm font-bold text-white whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(13,148,136,0.45)] hover:shadow-[0_12px_24px_-6px_rgba(13,148,136,0.55)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 min-[400px]:px-3 sm:px-4 py-2 rounded-xl text-xs min-[400px]:text-sm sm:text-base font-semibold text-white whitespace-nowrap transition-colors cursor-pointer ${
               isBookingPage
-                ? "bg-teal-700 ring-2 ring-teal-500/30"
-                : "bg-navy-900 hover:bg-teal-700"
+                ? "bg-teal-700"
+                : "bg-teal-700 hover:bg-navy-900"
             }`}
           >
             <CalendarCheck
-              className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-300 shrink-0"
+              className="hidden sm:inline-block w-4 h-4 shrink-0"
               aria-hidden="true"
             />
-            <span>Book Appointment</span>
+            <span>Book appointment</span>
           </BookAppointmentButton>
 
-          {/* Mobile Menu Button */}
+          {/* Full-screen Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 text-navy-900 hover:bg-slate-50 transition-colors cursor-pointer"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-200 text-navy-900 hover:bg-mint-50 transition-colors cursor-pointer shrink-0"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </nav>
+    </header>
 
-      {/* Mobile Drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            id="mobile-nav-drawer"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.24, ease: "easeOut" }}
-            className="lg:hidden overflow-hidden bg-white border-t border-slate-100 shadow-lg max-h-[82vh] overflow-y-auto"
-          >
-            <div className="max-w-7xl mx-auto px-3.5 py-4 space-y-2">
+    {/* Full-Screen Mobile Menu outside sticky header stacking context */}
+    <AnimatePresence>
+      {mobileOpen && (
+        <motion.div
+          id="mobile-nav-drawer"
+          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-[65] bg-white overflow-y-auto pb-28"
+        >
+            <div className="max-w-lg mx-auto px-4 py-5 space-y-5">
+              <div className="rounded-xl bg-mint-50 border border-teal-200/70 px-3.5 py-2.5 text-sm text-navy-900 flex items-center justify-between gap-2">
+                <span>Demo website showcase</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-marigold-400 shrink-0" />
+              </div>
+
               <ul className="space-y-1">
                 {TOP_LINKS.slice(0, 2).map((item) => {
                   const active = isLinkActive(item.href);
@@ -336,10 +343,10 @@ export function Navbar() {
                       <Link
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`block px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                        className={`flex items-center min-h-[48px] px-4 py-3 rounded-xl text-lg font-semibold transition-colors ${
                           active
-                            ? "bg-teal-50 text-teal-800 font-bold"
-                            : "text-slate-700 hover:text-navy-900 hover:bg-teal-50"
+                            ? "bg-mint-100 text-teal-700"
+                            : "text-navy-900 hover:bg-mint-50"
                         }`}
                       >
                         {item.label}
@@ -348,16 +355,16 @@ export function Navbar() {
                   );
                 })}
 
-                {/* Mobile Expandable Treatments Accordion */}
+                {/* Expandable Treatments */}
                 <li>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <Link
                       href="/treatments"
                       onClick={() => setMobileOpen(false)}
-                      className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      className={`flex-1 flex items-center min-h-[48px] px-4 py-3 rounded-xl text-lg font-semibold transition-colors ${
                         isTreatmentsActive
-                          ? "bg-teal-50 text-teal-800 font-bold"
-                          : "text-slate-700 hover:text-navy-900 hover:bg-teal-50"
+                          ? "bg-mint-100 text-teal-700"
+                          : "text-navy-900 hover:bg-mint-50"
                       }`}
                     >
                       Treatments
@@ -367,10 +374,10 @@ export function Navbar() {
                       onClick={() => setMobileTreatmentsOpen((v) => !v)}
                       aria-expanded={mobileTreatmentsOpen}
                       aria-label="Toggle treatments submenu"
-                      className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-navy-900 hover:bg-slate-50 cursor-pointer"
+                      className="w-12 h-12 rounded-xl border border-slate-200 flex items-center justify-center text-navy-900 hover:bg-mint-50 cursor-pointer shrink-0"
                     >
                       <ChevronDown
-                        className={`w-4 h-4 transition-transform ${
+                        className={`w-5 h-5 transition-transform ${
                           mobileTreatmentsOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -390,7 +397,7 @@ export function Navbar() {
                             <Link
                               href={`/treatments/${treatment.id}`}
                               onClick={() => setMobileOpen(false)}
-                              className="block px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-navy-900 hover:bg-slate-50"
+                              className="flex items-center min-h-[44px] px-3 py-2 rounded-lg text-base text-slate-700 hover:text-navy-900 hover:bg-mint-50"
                             >
                               {treatment.name}
                             </Link>
@@ -408,10 +415,10 @@ export function Navbar() {
                       <Link
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`block px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                        className={`flex items-center min-h-[48px] px-4 py-3 rounded-xl text-lg font-semibold transition-colors ${
                           active
-                            ? "bg-teal-50 text-teal-800 font-bold"
-                            : "text-slate-700 hover:text-navy-900 hover:bg-teal-50"
+                            ? "bg-mint-100 text-teal-700"
+                            : "text-navy-900 hover:bg-mint-50"
                         }`}
                       >
                         {item.label}
@@ -421,29 +428,57 @@ export function Navbar() {
                 })}
               </ul>
 
-              <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* Mobile Quick Actions */}
+              <div className="pt-3 border-t border-slate-200 space-y-2.5">
                 <Link
                   href="/check-appointment-status"
                   onClick={() => setMobileOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-navy-900 bg-teal-50/70 border border-teal-200 hover:bg-teal-100"
+                  className="flex items-center justify-center min-h-[48px] px-4 py-3 rounded-xl text-base font-semibold text-navy-900 bg-mint-50 border border-teal-200 hover:bg-mint-100"
                 >
-                  <span>Check Appointment Status</span>
+                  Check appointment status
                 </Link>
                 <BookAppointmentButton
                   onAfterTrigger={() => setMobileOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-navy-900 text-white hover:bg-teal-700 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 min-h-[48px] px-4 py-3 rounded-xl text-base font-semibold bg-teal-700 text-white hover:bg-navy-900 cursor-pointer"
                 >
-                  <CalendarCheck
-                    className="w-4 h-4 text-teal-300"
+                  <CalendarCheck className="w-5 h-5" aria-hidden="true" />
+                  <span>Book appointment</span>
+                </BookAppointmentButton>
+              </div>
+
+              {/* Embedded Mobile FAQ Helper inside Menu */}
+              <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileFaqOpen((v) => !v)}
+                  aria-expanded={mobileFaqOpen}
+                  className="w-full flex items-center justify-between min-h-[52px] px-4 py-3 bg-navy-900 text-white text-base font-semibold cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <MessageSquareText
+                      className="w-5 h-5 text-marigold-400"
+                      aria-hidden="true"
+                    />
+                    <span>Clinic FAQ assistant (Demo)</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-5 h-5 transition-transform ${
+                      mobileFaqOpen ? "rotate-180" : ""
+                    }`}
                     aria-hidden="true"
                   />
-                  <span>Book Appointment</span>
-                </BookAppointmentButton>
+                </button>
+                {mobileFaqOpen && (
+                  <FaqAssistantPanel
+                    compact
+                    onCloseParent={() => setMobileOpen(false)}
+                  />
+                )}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }

@@ -2,11 +2,16 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   CalendarCheck,
+  CalendarPlus,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   CreditCard,
   ExternalLink,
@@ -18,7 +23,13 @@ import {
   BOOKING_DENTISTS,
   type PatientDetails,
 } from "@/data/bookingMockData";
-import { formatDateHuman, parseDateIso } from "@/lib/availability";
+import { TREATMENTS } from "@/data/clinicData";
+import {
+  formatDateHuman,
+  getTimeSlotsForDate,
+  parseDateIso,
+} from "@/lib/availability";
+import { downloadAppointmentIcs } from "@/lib/calendar/ics";
 import { DentistSelector } from "./DentistSelector";
 import { DatePicker } from "./DatePicker";
 import {
@@ -38,15 +49,19 @@ const INITIAL_PATIENT: PatientDetails = {
 
 interface AppointmentBookingFlowProps {
   initialDentistId?: string | null;
+  initialTreatmentId?: string | null;
   onCloseModal?: () => void;
 }
 
 interface SubmittedReceipt {
   reference: string;
   dentistName: string;
+  treatmentName: string;
   requestedDateIso: string;
+  requestedTimeSlot: string;
   patientName: string;
   phone: string;
+  whatsappUpdatesConsent: boolean;
   followUpConsent: boolean;
   consentRecordedAtIso: string;
   requiresReceptionVerification: boolean;
@@ -54,19 +69,39 @@ interface SubmittedReceipt {
   trackingPath?: string;
 }
 
+const STEPS = [
+  { num: 1, title: "Date & Slot" },
+  { num: 2, title: "Your Details" },
+  { num: 3, title: "Summary" },
+] as const;
+
+function resolveTreatmentSelection(id?: string | null): string {
+  if (!id) return TREATMENTS[0].id;
+  const direct = TREATMENTS.find((t) => t.id === id);
+  if (direct) return direct.id;
+  return TREATMENTS[0].id;
+}
+
 export function AppointmentBookingFlow({
   initialDentistId = "any",
+  initialTreatmentId = null,
   onCloseModal,
 }: AppointmentBookingFlowProps) {
+  const prefersReduced = useReducedMotion();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [selectedTreatmentId, setSelectedTreatmentId] = useState<string>(() =>
+    resolveTreatmentSelection(initialTreatmentId)
+  );
   const [preferredDentistId, setPreferredDentistId] = useState<string>(
     initialDentistId || ANY_DENTIST_OPTION.id
   );
   const [dentistsList, setDentistsList] = useState(BOOKING_DENTISTS);
   const [holidayDates, setHolidayDates] = useState<string[]>([]);
   const [requestedDateIso, setRequestedDateIso] = useState<string | null>(null);
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | null>(null);
   const [patient, setPatient] = useState<PatientDetails>(INITIAL_PATIENT);
   const [errors, setErrors] = useState<
-    PatientFieldErrors & { date?: string; summary?: string }
+    PatientFieldErrors & { date?: string; slot?: string; summary?: string }
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedTracking, setCopiedTracking] = useState(false);
@@ -79,6 +114,12 @@ export function AppointmentBookingFlow({
       setPreferredDentistId(initialDentistId);
     }
   }, [initialDentistId]);
+
+  useEffect(() => {
+    if (initialTreatmentId) {
+      setSelectedTreatmentId(resolveTreatmentSelection(initialTreatmentId));
+    }
+  }, [initialTreatmentId]);
 
   useEffect(() => {
     let active = true;
@@ -139,6 +180,9 @@ export function AppointmentBookingFlow({
     };
   }, []);
 
+  const selectedTreatmentObj =
+    TREATMENTS.find((t) => t.id === selectedTreatmentId) ?? TREATMENTS[0];
+
   const selectedDentistObj =
     preferredDentistId === ANY_DENTIST_OPTION.id
       ? null
@@ -148,9 +192,20 @@ export function AppointmentBookingFlow({
     ? selectedDentistObj.name
     : ANY_DENTIST_OPTION.name;
 
+  const slotsForDate = requestedDateIso
+    ? getTimeSlotsForDate(
+        requestedDateIso,
+        preferredDentistId === "any" ? null : preferredDentistId,
+        new Date()
+      )
+    : [];
+
+  const availableSlots = slotsForDate.filter((s) => s.isAvailable);
+
   const handleSelectDentist = (dentistId: string) => {
     setPreferredDentistId(dentistId);
-    setErrors((prev) => ({ ...prev, summary: undefined }));
+    setSelectedTimeSlot(null);
+    setErrors((prev) => ({ ...prev, slot: undefined, summary: undefined }));
     if (requestedDateIso && dentistId !== ANY_DENTIST_OPTION.id) {
       const doc = dentistsList.find((d) => d.id === dentistId);
       if (
@@ -162,19 +217,47 @@ export function AppointmentBookingFlow({
     }
   };
 
+  const handleGoStep2 = () => {
+    const nextErrors: typeof errors = {};
+    if (!requestedDateIso) {
+      nextErrors.date = "Please choose a preferred date.";
+    }
+    if (requestedDateIso && availableSlots.length > 0 && !selectedTimeSlot) {
+      nextErrors.slot = "Please choose a preferred time slot.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors({
+        ...nextErrors,
+        summary: "Please pick both a date and an available time slot.",
+      });
+      return;
+    }
+    setErrors({});
+    setStep(2);
+  };
+
+  const handleGoStep3 = () => {
+    const fieldErrors = validatePatientDetails(patient);
+    if (Object.keys(fieldErrors).length > 0) {
+      setErrors({
+        ...fieldErrors,
+        summary: "Please check your name and mobile number before continuing.",
+      });
+      return;
+    }
+    setErrors({});
+    setStep(3);
+  };
+
   const handleSubmitRequest = async () => {
     if (submitLockRef.current || isSubmitting || submittedReceipt) return;
 
     const fieldErrors = validatePatientDetails(patient);
-    const dateError = requestedDateIso
-      ? undefined
-      : "Please pick a requested appointment date.";
-
-    if (dateError || Object.keys(fieldErrors).length > 0 || !requestedDateIso) {
+    if (!requestedDateIso || Object.keys(fieldErrors).length > 0) {
       setErrors({
         ...fieldErrors,
-        date: dateError,
-        summary: "Please review the highlighted fields before submitting.",
+        date: !requestedDateIso ? "Please pick a requested date." : undefined,
+        summary: "Please check all required fields before submitting.",
       });
       return;
     }
@@ -192,6 +275,9 @@ export function AppointmentBookingFlow({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           preferredDentistId,
+          preferredTreatmentId: selectedTreatmentObj.id,
+          preferredTreatmentName: selectedTreatmentObj.name,
+          requestedTimeSlot: selectedTimeSlot || "Any open time",
           fullName: patient.fullName.trim(),
           mobileNumber: normalizedPhone,
           requestedDateIso,
@@ -217,9 +303,14 @@ export function AppointmentBookingFlow({
       setSubmittedReceipt({
         reference: payload.reference,
         dentistName: payload.preferredDentistLabel || preferredDentistLabel,
+        treatmentName:
+          payload.preferredTreatmentName || selectedTreatmentObj.name,
         requestedDateIso: payload.requestedDateIso,
+        requestedTimeSlot:
+          payload.requestedTimeSlot || selectedTimeSlot || "Clinic assigned",
         patientName: patient.fullName.trim(),
         phone: payload.phone || normalizedPhone,
+        whatsappUpdatesConsent: Boolean(payload.whatsappUpdatesConsent),
         followUpConsent: Boolean(payload.followUpConsent),
         consentRecordedAtIso:
           payload.consentRecordedAtIso || new Date().toISOString(),
@@ -232,7 +323,7 @@ export function AppointmentBookingFlow({
     } catch {
       setErrors({
         summary:
-          "Network error while contacting clinic booking server. Please verify connection and try again.",
+          "Network error while contacting booking server. Please check connection and try again.",
       });
       submitLockRef.current = false;
     } finally {
@@ -243,91 +334,85 @@ export function AppointmentBookingFlow({
   const handleReset = () => {
     submitLockRef.current = false;
     setSubmittedReceipt(null);
+    setStep(1);
     setPreferredDentistId(ANY_DENTIST_OPTION.id);
+    setSelectedTreatmentId(resolveTreatmentSelection(initialTreatmentId));
     setRequestedDateIso(null);
+    setSelectedTimeSlot(null);
     setPatient(INITIAL_PATIENT);
     setErrors({});
   };
 
   if (submittedReceipt) {
     return (
-      <div role="status" className="space-y-5 py-2">
+      <div role="status" className="space-y-5 py-1">
         <div className="text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-7 h-7 text-teal-600" aria-hidden="true" />
+          <div className="w-14 h-14 rounded-2xl bg-mint-100 border border-teal-200 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-7 h-7 text-teal-700" aria-hidden="true" />
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-extrabold uppercase tracking-wider">
-              Status: Pending Clinic Approval
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-marigold-400/20 border border-marigold-500/40 text-navy-900 text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-marigold-500" />
+              Pending confirmation
             </span>
-            <span className="font-mono text-xs font-extrabold text-navy-900 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">
+            <span className="font-mono text-sm font-bold text-navy-900 bg-mint-50 border border-teal-200 px-3 py-1 rounded-full">
               Ref: {submittedReceipt.reference}
             </span>
           </div>
 
-          <h3 className="text-xl sm:text-2xl font-extrabold text-navy-900">
-            Appointment Request Received
+          <h3 className="text-xl sm:text-2xl font-bold text-navy-900">
+            Appointment request sent
           </h3>
 
-          <p className="text-sm text-slate-700 leading-relaxed max-w-lg mx-auto">
-            Your appointment request is saved as <strong>Pending</strong> (no time slot
-            or token has been assigned yet). Our clinic team will review your preferred
-            dentist and contact you shortly to confirm your actual appointment date and time.
+          <p className="text-base text-slate-600 leading-relaxed max-w-lg mx-auto">
+            Our reception team will confirm your final time slot shortly.
           </p>
         </div>
 
-        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div className="rounded-xl bg-mint-50 border border-teal-200/70 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
-            <span className="text-slate-500 block">Preferred Dentist</span>
+            <span className="text-slate-500 block text-xs">Care focus</span>
+            <strong className="text-navy-900">{submittedReceipt.treatmentName}</strong>
+          </div>
+          <div>
+            <span className="text-slate-500 block text-xs">Preferred dentist</span>
             <strong className="text-navy-900">{submittedReceipt.dentistName}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block">Requested Date</span>
+            <span className="text-slate-500 block text-xs">Requested date &amp; slot</span>
             <strong className="text-navy-900">
-              {formatDateHuman(submittedReceipt.requestedDateIso)}
+              {formatDateHuman(submittedReceipt.requestedDateIso)} ·{" "}
+              {submittedReceipt.requestedTimeSlot}
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">Patient</span>
+            <span className="text-slate-500 block text-xs">Patient</span>
             <strong className="text-navy-900">
-              {submittedReceipt.patientName}
+              {submittedReceipt.patientName} ({submittedReceipt.phone})
             </strong>
           </div>
           <div>
-            <span className="text-slate-500 block">Mobile</span>
-            <strong className="text-navy-900">{submittedReceipt.phone}</strong>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Payment</span>
-            <strong className="text-teal-800">
-              Payment at Clinic – No online payment required.
-            </strong>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Follow-Up Opt-In</span>
+            <span className="text-slate-500 block text-xs">WhatsApp updates</span>
             <strong className="text-navy-900">
-              {submittedReceipt.followUpConsent ? "Yes (Optional)" : "No"}
+              {submittedReceipt.whatsappUpdatesConsent ? "Opted in" : "Optional (Off)"}
             </strong>
+          </div>
+          <div>
+            <span className="text-slate-500 block text-xs">Payment</span>
+            <strong className="text-teal-700">Pay at clinic only</strong>
           </div>
         </div>
 
-        {submittedReceipt.requiresReceptionVerification && (
-          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950 font-semibold">
-            Minor Verification Note: Because the patient is under 18, our
-            receptionist will verify guardian permission before confirming.
-          </div>
-        )}
-
         {submittedReceipt.trackingToken && submittedReceipt.trackingPath && (
-          <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-2.5 text-xs">
+          <div className="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-extrabold text-teal-950">
-                  Private Appointment Tracking Link
+                <p className="font-semibold text-navy-900">
+                  Private status link
                 </p>
-                <p className="text-[11px] text-teal-800">
-                  Save or bookmark this private link to check live confirmation, dentist assignment, and token updates anytime without logging in.
+                <p className="text-xs text-slate-500">
+                  Save this link to check confirmation and token updates anytime.
                 </p>
               </div>
               <button
@@ -341,17 +426,17 @@ export function AppointmentBookingFlow({
                   setCopiedTracking(true);
                   setTimeout(() => setCopiedTracking(false), 2500);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-teal-300 text-teal-900 font-bold hover:bg-teal-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg bg-mint-100 border border-teal-200 text-navy-900 text-xs font-semibold hover:bg-teal-100 cursor-pointer"
               >
                 {copiedTracking ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-teal-700" />
+                    <Check className="w-4 h-4 text-teal-700" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Private Link</span>
+                    <Copy className="w-4 h-4 text-teal-700" />
+                    <span>Copy link</span>
                   </>
                 )}
               </button>
@@ -359,228 +444,465 @@ export function AppointmentBookingFlow({
             <Link
               href={submittedReceipt.trackingPath}
               onClick={onCloseModal}
-              className="block rounded-xl bg-white border border-teal-200 px-3 py-2 font-mono text-[11px] text-navy-900 truncate hover:border-teal-500"
+              className="block rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-mono text-xs text-navy-900 truncate hover:border-teal-600"
             >
               {submittedReceipt.trackingPath}
             </Link>
           </div>
         )}
 
-        <p className="text-[11px] text-slate-500 text-center">
-          Consent timestamp recorded: {submittedReceipt.consentRecordedAtIso}
-        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() =>
+              downloadAppointmentIcs({
+                bookingRef: submittedReceipt.reference,
+                patientName: submittedReceipt.patientName,
+                dentistName: submittedReceipt.dentistName,
+                treatmentName: submittedReceipt.treatmentName,
+                dateIso: submittedReceipt.requestedDateIso,
+                timeSlotLabel: submittedReceipt.requestedTimeSlot,
+              })
+            }
+            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-navy-900 text-sm font-semibold hover:bg-mint-50 cursor-pointer"
+          >
+            <CalendarPlus className="w-4 h-4 text-teal-700" aria-hidden="true" />
+            <span>Add to calendar</span>
+          </button>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1">
+          <Link
+            href={submittedReceipt.trackingPath || "/check-appointment-status"}
+            onClick={onCloseModal}
+            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-navy-900 transition-colors"
+          >
+            <span>Check status</span>
+            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+          </Link>
+
           {onCloseModal ? (
             <button
               type="button"
               onClick={onCloseModal}
-              className="px-5 py-2.5 rounded-xl bg-navy-900 text-white text-xs sm:text-sm font-bold hover:bg-teal-700 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-semibold hover:bg-teal-700 transition-colors cursor-pointer"
             >
-              Done &amp; Return to Site
+              Done
             </button>
           ) : (
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-navy-900 text-white text-xs sm:text-sm font-bold hover:bg-teal-700 transition-colors"
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-semibold hover:bg-teal-700 transition-colors cursor-pointer"
             >
-              Return to Home
-            </Link>
+              Book another
+            </button>
           )}
-          <button
-            type="button"
-            onClick={handleReset}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-navy-900 text-xs sm:text-sm font-bold hover:bg-slate-50 transition-colors cursor-pointer"
-          >
-            Submit Another Request
-          </button>
-          <Link
-            href={submittedReceipt.trackingPath || "/check-appointment-status"}
-            onClick={onCloseModal}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold hover:bg-teal-700 transition-colors"
-          >
-            <span>Check Appointment Status</span>
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleSubmitRequest();
-      }}
-      noValidate
-      className="space-y-5"
-    >
-      {/* A. Preferred Dentist */}
-      <DentistSelector
-        dentists={dentistsList}
-        selectedDentistId={preferredDentistId}
-        onSelect={handleSelectDentist}
-      />
-
-      {/* B, C, D, E, G. Patient Information + Minor Check */}
-      <PatientDetailsForm
-        patient={patient}
-        errors={errors}
-        onChange={(updated) => {
-          setPatient(updated);
-          if (Object.keys(errors).length > 0) {
-            setErrors((prev) => ({
-              ...validatePatientDetails(updated),
-              date: prev.date,
-              summary: undefined,
-            }));
-          }
-        }}
-      />
-
-      {/* F. Appointment Date */}
-      <div>
-        <DatePicker
-          dentistId={preferredDentistId}
-          selectedDateIso={requestedDateIso}
-          disabledDatesIso={holidayDates}
-          hasError={Boolean(errors.date)}
-          onSelectDate={(iso) => {
-            setRequestedDateIso(iso);
-            setErrors((prev) => ({
-              ...prev,
-              date: undefined,
-              summary: undefined,
-            }));
-          }}
-        />
-        {errors.date && (
-          <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">
-            {errors.date}
-          </p>
-        )}
-      </div>
-
-      {/* Separate Communication Consent Controls */}
-      <div className="space-y-2.5 rounded-2xl bg-slate-50/90 border border-slate-200 p-3.5 sm:p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-navy-900">
-          Communication Preferences
-        </p>
-
-        {/* Required: WhatsApp Appointment Updates & Reminders */}
-        <label
-          htmlFor="consent-updates"
-          className={`flex items-start gap-2.5 rounded-xl p-2.5 border cursor-pointer transition-colors ${
-            errors.appointmentUpdatesConsent
-              ? "bg-rose-50/70 border-rose-300"
-              : "bg-white border-slate-200 hover:border-teal-400"
-          }`}
-        >
-          <input
-            id="consent-updates"
-            type="checkbox"
-            checked={patient.appointmentUpdatesConsent}
-            onChange={(e) => {
-              const updated = {
-                ...patient,
-                appointmentUpdatesConsent: e.target.checked,
-              };
-              setPatient(updated);
-              if (errors.appointmentUpdatesConsent) {
-                setErrors((prev) => ({
-                  ...prev,
-                  appointmentUpdatesConsent: undefined,
-                  summary: undefined,
-                }));
-              }
-            }}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-          />
-          <span className="text-xs text-slate-700 leading-relaxed">
-            <strong className="text-navy-900">
-              WhatsApp appointment updates and reminders
-            </strong>{" "}
-            <span className="text-rose-600 font-bold">*</span>
-            <span className="block text-[11px] text-slate-500 mt-0.5">
-              Receive confirmation status and pre-visit appointment reminders.
-            </span>
-          </span>
-        </label>
-        {errors.appointmentUpdatesConsent && (
-          <p role="alert" className="text-xs font-semibold text-rose-700">
-            {errors.appointmentUpdatesConsent}
-          </p>
-        )}
-
-        {/* Optional: Post-Visit Follow-Up Messages */}
-        <label
-          htmlFor="consent-followup"
-          className="flex items-start gap-2.5 rounded-xl p-2.5 border bg-white border-slate-200 hover:border-teal-400 cursor-pointer transition-colors"
-        >
-          <input
-            id="consent-followup"
-            type="checkbox"
-            checked={patient.followUpConsent}
-            onChange={(e) =>
-              setPatient({ ...patient, followUpConsent: e.target.checked })
-            }
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-          />
-          <span className="text-xs text-slate-700 leading-relaxed">
-            <strong className="text-navy-900">
-              Optional post-visit follow-up messages
-            </strong>{" "}
-            <span className="text-slate-500 font-normal">(Optional)</span>
-            <span className="block text-[11px] text-slate-500 mt-0.5">
-              Agree to receive clinic-scheduled hygiene check-in reminders after
-              your visit. You can submit without selecting this.
-            </span>
-          </span>
-        </label>
-      </div>
-
-      {/* Payment Information */}
-      <div className="rounded-xl bg-teal-50/75 border border-teal-200 px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-bold text-teal-950">
-        <CreditCard className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
-        <span>Payment at Clinic – No online payment required.</span>
-      </div>
-
-      {errors.summary && (
-        <div
-          role="alert"
-          className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-xs font-semibold text-rose-800"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>{errors.summary}</span>
+    <div className="space-y-5">
+      {/* Visible 3-Step Progress Bar */}
+      <div aria-label="Booking progress" className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Step {step} of 3</span>
+          <span>{STEPS[step - 1].title}</span>
         </div>
-      )}
-
-      {/* Final Submit CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-          <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" aria-hidden="true" />
-          <span>Request reviewed by reception before slot confirmation.</span>
-        </span>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-navy-900 text-white text-sm font-bold shadow-md hover:bg-teal-700 disabled:opacity-60 transition-all cursor-pointer"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              <span>Submitting Request...</span>
-            </>
-          ) : (
-            <>
-              <CalendarCheck className="w-4 h-4 text-teal-300" aria-hidden="true" />
-              <span>Submit Appointment Request</span>
-            </>
-          )}
-        </button>
+        <div className="grid grid-cols-3 gap-2">
+          {STEPS.map((item) => {
+            const active = step === item.num;
+            const completed = step > item.num;
+            return (
+              <div key={item.num} className="space-y-1">
+                <div
+                  className={`h-2 rounded-full transition-colors duration-200 ${
+                    completed
+                      ? "bg-teal-700"
+                      : active
+                        ? "bg-navy-900"
+                        : "bg-slate-200"
+                  }`}
+                />
+                <p
+                  className={`text-xs truncate ${
+                    active || completed
+                      ? "font-semibold text-navy-900"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {item.num}. {item.title}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </form>
+
+      <AnimatePresence mode="wait">
+        {step === 1 && (
+          <motion.div
+            key="step-1"
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-5"
+          >
+            {/* Treatment / Care Focus Selection */}
+            <div className="space-y-2">
+              <label
+                htmlFor="booking-treatment-select"
+                className="block text-sm font-semibold text-navy-900"
+              >
+                What is your visit about?
+              </label>
+              <select
+                id="booking-treatment-select"
+                value={selectedTreatmentId}
+                onChange={(e) => setSelectedTreatmentId(e.target.value)}
+                className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-navy-900 font-medium focus:outline-none focus:border-teal-700"
+              >
+                {TREATMENTS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.samplePriceRange})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Preferred Dentist */}
+            <DentistSelector
+              dentists={dentistsList}
+              selectedDentistId={preferredDentistId}
+              onSelect={handleSelectDentist}
+            />
+
+            {/* Date Picker */}
+            <div>
+              <DatePicker
+                dentistId={preferredDentistId}
+                selectedDateIso={requestedDateIso}
+                disabledDatesIso={holidayDates}
+                hasError={Boolean(errors.date)}
+                onSelectDate={(iso) => {
+                  setRequestedDateIso(iso);
+                  setSelectedTimeSlot(null);
+                  setErrors((prev) => ({
+                    ...prev,
+                    date: undefined,
+                    slot: undefined,
+                    summary: undefined,
+                  }));
+                }}
+              />
+              {errors.date && (
+                <p role="alert" className="mt-1.5 text-sm font-medium text-rose-700">
+                  {errors.date}
+                </p>
+              )}
+            </div>
+
+            {/* Available Time Slots */}
+            {requestedDateIso && (
+              <div className="space-y-2.5 rounded-xl bg-mint-50 border border-teal-200/70 p-3.5 sm:p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                    <Clock className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                    Available time slots ({availableSlots.length})
+                  </span>
+                  <span className="text-xs text-slate-500">IST (Demo)</span>
+                </div>
+
+                {availableSlots.length === 0 ? (
+                  <p className="text-sm text-slate-600">
+                    No open slots left on this date. Please select another date.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {slotsForDate.map((slot) => {
+                      const active = selectedTimeSlot === slot.time;
+                      return (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          disabled={!slot.isAvailable}
+                          onClick={() => {
+                            setSelectedTimeSlot(slot.time);
+                            setErrors((prev) => ({
+                              ...prev,
+                              slot: undefined,
+                              summary: undefined,
+                            }));
+                          }}
+                          className={`min-h-[44px] px-2 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors ${
+                            !slot.isAvailable
+                              ? "bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed"
+                              : active
+                                ? "bg-teal-700 border-teal-700 text-white cursor-pointer"
+                                : "bg-white border-slate-200 text-navy-900 hover:border-teal-700 cursor-pointer"
+                          }`}
+                        >
+                          {slot.time}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {errors.slot && (
+                  <p role="alert" className="text-sm font-medium text-rose-700">
+                    {errors.slot}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {errors.summary && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-sm text-rose-800"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errors.summary}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleGoStep2}
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-navy-900 text-white text-base font-semibold hover:bg-teal-700 transition-colors cursor-pointer"
+            >
+              <span>Continue to your details</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </motion.div>
+        )}
+
+        {step === 2 && (
+          <motion.div
+            key="step-2"
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-5"
+          >
+            <PatientDetailsForm
+              patient={patient}
+              errors={errors}
+              onChange={(updated) => {
+                setPatient(updated);
+                if (Object.keys(errors).length > 0) {
+                  setErrors(validatePatientDetails(updated));
+                }
+              }}
+            />
+
+            {/* Optional Communication Controls */}
+            <div className="space-y-2.5 rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <p className="text-sm font-semibold text-navy-900">
+                WhatsApp &amp; follow-up preferences (optional)
+              </p>
+
+              <label
+                htmlFor="consent-updates"
+                className="flex items-start gap-3 rounded-xl p-3 border bg-white border-slate-200 hover:border-teal-600 cursor-pointer min-h-[48px]"
+              >
+                <input
+                  id="consent-updates"
+                  type="checkbox"
+                  checked={patient.appointmentUpdatesConsent}
+                  onChange={(e) =>
+                    setPatient({
+                      ...patient,
+                      appointmentUpdatesConsent: e.target.checked,
+                    })
+                  }
+                  className="mt-1 h-5 w-5 rounded border-slate-300 text-teal-700 focus:ring-teal-700 shrink-0"
+                />
+                <span className="text-sm text-navy-900">
+                  <strong>Send WhatsApp appointment updates</strong>{" "}
+                  <span className="text-slate-500 font-normal">(optional)</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
+                    Confirmation notice and a single 60-minute reminder before
+                    your confirmed visit.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                htmlFor="consent-followup"
+                className="flex items-start gap-3 rounded-xl p-3 border bg-white border-slate-200 hover:border-teal-600 cursor-pointer min-h-[48px]"
+              >
+                <input
+                  id="consent-followup"
+                  type="checkbox"
+                  checked={patient.followUpConsent}
+                  onChange={(e) =>
+                    setPatient({ ...patient, followUpConsent: e.target.checked })
+                  }
+                  className="mt-1 h-5 w-5 rounded border-slate-300 text-teal-700 focus:ring-teal-700 shrink-0"
+                />
+                <span className="text-sm text-navy-900">
+                  <strong>Post-visit care check-in messages</strong>{" "}
+                  <span className="text-slate-500 font-normal">(optional)</span>
+                </span>
+              </label>
+            </div>
+
+            {errors.summary && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-sm text-rose-800"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errors.summary}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrors({});
+                  setStep(1);
+                }}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-base font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleGoStep3}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-navy-900 text-white text-base font-semibold hover:bg-teal-700 transition-colors cursor-pointer"
+              >
+                <span>Review</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 3 && (
+          <motion.form
+            key="step-3"
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmitRequest();
+            }}
+            noValidate
+            className="space-y-5"
+          >
+            <div className="rounded-xl bg-mint-50 border border-teal-200/80 p-4 space-y-3">
+              <h3 className="text-base font-bold text-navy-900">
+                Review your request
+              </h3>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs text-slate-500">Care focus</dt>
+                  <dd className="font-semibold text-navy-900">
+                    {selectedTreatmentObj.name}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Preferred clinician</dt>
+                  <dd className="font-semibold text-navy-900">
+                    {preferredDentistLabel}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Date &amp; time slot</dt>
+                  <dd className="font-semibold text-navy-900">
+                    {formatDateHuman(requestedDateIso)} ·{" "}
+                    {selectedTimeSlot || "Any open time"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Patient</dt>
+                  <dd className="font-semibold text-navy-900">
+                    {patient.fullName.trim()} (
+                    {normalizeIndianMobile(patient.mobileNumber) ??
+                      patient.mobileNumber}
+                    )
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">WhatsApp updates</dt>
+                  <dd className="font-semibold text-navy-900">
+                    {patient.appointmentUpdatesConsent ? "Yes (Opted in)" : "No (Optional)"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Fee policy</dt>
+                  <dd className="font-semibold text-teal-700">
+                    Pay at clinic · {selectedTreatmentObj.samplePriceRange}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium text-navy-900">
+              <CreditCard className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
+              <span>Payment at Clinic – No online payment required.</span>
+            </div>
+
+            {errors.summary && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 flex items-start gap-2 text-sm text-rose-800"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errors.summary}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setErrors({});
+                  setStep(2);
+                }}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-base font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Edit details</span>
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-700 text-white text-base font-semibold hover:bg-navy-900 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Sending request...</span>
+                  </>
+                ) : (
+                  <>
+                    <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>Confirm request</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <p className="flex items-center justify-center gap-1.5 text-xs text-slate-500">
+              <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
+              <span>Our clinic reception confirms all requests before your visit.</span>
+            </p>
+          </motion.form>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

@@ -68,7 +68,10 @@ const BookingRequestSchema = z
     ),
     guardianName: z.string().trim().max(120).optional().or(z.literal("")),
     minorGuardianConfirmed: z.boolean().optional().default(false),
-    appointmentUpdatesConsent: z.boolean(),
+    preferredTreatmentId: z.string().trim().max(80).optional().or(z.literal("")),
+    preferredTreatmentName: z.string().trim().max(120).optional().or(z.literal("")),
+    requestedTimeSlot: z.string().trim().max(40).optional().or(z.literal("")),
+    appointmentUpdatesConsent: z.boolean().optional().default(false),
     followUpConsent: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
@@ -77,13 +80,6 @@ const BookingRequestSchema = z
         code: z.ZodIssueCode.custom,
         path: ["mobileNumber"],
         message: "Please enter a valid 10-digit Indian mobile number (+91, starting 6–9).",
-      });
-    }
-    if (!data.appointmentUpdatesConsent) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["appointmentUpdatesConsent"],
-        message: "Consent for WhatsApp appointment updates and reminders is required.",
       });
     }
     if (data.age !== null && data.age !== undefined && data.age < 18) {
@@ -424,7 +420,7 @@ export async function POST(request: NextRequest) {
     .insert({
       patient_id: patientId,
       appointment_id: appointmentId,
-      whatsapp_updates_consent: true,
+      whatsapp_updates_consent: Boolean(data.appointmentUpdatesConsent),
       post_visit_followup_consent: Boolean(data.followUpConsent),
       consent_source: "web_booking_popup",
       recorded_at: consentRecordedAtIso,
@@ -432,6 +428,15 @@ export async function POST(request: NextRequest) {
   if (consentErr) {
     logBookingDbError("communication_consent_records.insert", consentErr);
   }
+
+  const noteDetails = [
+    preferredDentistLabel,
+    `requested ${data.requestedDateIso}`,
+    data.requestedTimeSlot ? `slot ${data.requestedTimeSlot}` : null,
+    data.preferredTreatmentName ? `focus: ${data.preferredTreatmentName}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const { error: historyErr } = await adminDb
     .from("appointment_status_history")
@@ -441,7 +446,7 @@ export async function POST(request: NextRequest) {
       new_status: "PENDING",
       previous_queue_status: null,
       new_queue_status: "NOT_CHECKED_IN",
-      note: `Submitted online (${preferredDentistLabel}, requested ${data.requestedDateIso}).`,
+      note: `Submitted online (${noteDetails}).`,
     });
   if (historyErr) {
     logBookingDbError("appointment_status_history.insert", historyErr);
@@ -453,9 +458,12 @@ export async function POST(request: NextRequest) {
       reference: bookingRef,
       status: "PENDING",
       preferredDentistLabel,
+      preferredTreatmentName: data.preferredTreatmentName || null,
       requestedDateIso: data.requestedDateIso,
+      requestedTimeSlot: data.requestedTimeSlot || null,
       phone: mobileE164,
       consentRecordedAtIso,
+      whatsappUpdatesConsent: Boolean(data.appointmentUpdatesConsent),
       followUpConsent: Boolean(data.followUpConsent),
       requiresReceptionVerification,
       trackingToken: trackingSaved ? trackingToken : null,

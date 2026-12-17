@@ -18,6 +18,25 @@ export function getTodayIstDateIso(now: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export function getCurrentIstMinutes(now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: CLINIC_TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+  return hour * 60 + minute;
+}
+
+export function addDaysToIstDateIso(dateIso: string, days: number): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + days, 12, 0, 0));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function getIstDayOfWeek(dateIso: string): number {
   const [y, m, d] = dateIso.split("-").map(Number);
   // 12:00 UTC corresponds safely to 17:30 IST on the exact same calendar date
@@ -76,4 +95,72 @@ export function formatIstTimestampLabel(date: Date = new Date()): string {
     minute: "2-digit",
     hour12: true,
   }).format(date);
+}
+
+export interface ClinicIstOpenStatus {
+  isOpen: boolean;
+  statusLabel: "Open now" | "Closed";
+  todayLabel: string;
+  todayHours: string;
+  detailText: string;
+  isSunday: boolean;
+}
+
+/**
+ * Evaluates current clinic open status in Asia/Kolkata (IST) against
+ * standard clinic hours: Mon–Sat 9:30 AM – 8:00 PM IST, Sunday Closed.
+ */
+export function getIstClinicOpenStatus(now: Date = new Date()): ClinicIstOpenStatus {
+  const todayIso = getTodayIstDateIso(now);
+  const dow = getIstDayOfWeek(todayIso);
+  const dayNames = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  const todayLabel = dayNames[dow] ?? "Monday";
+
+  const timeParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: CLINIC_TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const hour = Number(timeParts.find((p) => p.type === "hour")?.value ?? "0");
+  const minute = Number(timeParts.find((p) => p.type === "minute")?.value ?? "0");
+  const minutesSinceMidnight = hour * 60 + minute;
+
+  if (dow === 0) {
+    return {
+      isOpen: false,
+      statusLabel: "Closed",
+      todayLabel,
+      todayHours: "Sample Hours: By Appointment / Closed",
+      detailText: "Closed on Sundays (IST). Opens Monday 9:30 AM.",
+      isSunday: true,
+    };
+  }
+
+  const openMinutes = 9 * 60 + 30; // 9:30 AM
+  const closeMinutes = 20 * 60; // 8:00 PM
+  const isOpen =
+    minutesSinceMidnight >= openMinutes && minutesSinceMidnight < closeMinutes;
+
+  return {
+    isOpen,
+    statusLabel: isOpen ? "Open now" : "Closed",
+    todayLabel,
+    todayHours: "Sample Hours: 9:30 AM – 8:00 PM",
+    detailText: isOpen
+      ? "Open today until 8:00 PM IST"
+      : minutesSinceMidnight < openMinutes
+        ? "Opens today at 9:30 AM IST"
+        : "Closed for today · Opens tomorrow 9:30 AM IST",
+    isSunday: false,
+  };
 }

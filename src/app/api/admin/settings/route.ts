@@ -2,6 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireStaffSession, writeAuditLog } from "@/lib/auth/staffSession";
 
+const OpeningHourItemSchema = z.object({
+  day: z.string().trim().min(1).max(60),
+  time: z.string().trim().min(1).max(80),
+  closed: z.boolean().optional().default(false),
+});
+
 const SettingsSchema = z.object({
   clinicName: z.string().trim().min(2).max(140),
   tagline: z.string().trim().max(240).optional(),
@@ -10,6 +16,7 @@ const SettingsSchema = z.object({
   contactEmail: z.string().trim().email().nullable().optional().or(z.literal("")),
   addressLine1: z.string().trim().max(200).nullable().optional(),
   addressLine2: z.string().trim().max(200).nullable().optional(),
+  openingHours: z.array(OpeningHourItemSchema).max(14).optional(),
   defaultSlotMinutes: z.coerce.number().int().min(10).max(120).default(30),
   reminderLeadMinutes: z.literal(60).default(60),
   followUpEnabled: z.boolean().default(true),
@@ -52,6 +59,7 @@ export async function PATCH(request: NextRequest) {
         contact_email: input.contactEmail || null,
         address_line1: input.addressLine1 || null,
         address_line2: input.addressLine2 || null,
+        ...(input.openingHours !== undefined ? { opening_hours: input.openingHours } : {}),
         default_slot_minutes: input.defaultSlotMinutes,
         reminder_lead_minutes: input.reminderLeadMinutes,
         follow_up_enabled: input.followUpEnabled,

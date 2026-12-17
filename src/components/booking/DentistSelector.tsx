@@ -31,10 +31,10 @@ export function DentistSelector({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 whitespace-nowrap shrink-0">
-          Preferred Dentist <span className="text-rose-600">*</span>
+        <label className="block text-sm font-semibold text-navy-900 whitespace-nowrap shrink-0">
+          Preferred dentist <span className="text-rose-600">*</span>
         </label>
-        <span className="text-[11px] font-medium text-slate-500">
+        <span className="text-xs text-slate-500">
           Choose a specialist or first available
         </span>
       </div>
