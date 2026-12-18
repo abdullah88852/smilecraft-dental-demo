@@ -5,8 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-  Menu,
-  X,
   Phone,
   CalendarCheck,
   ChevronDown,
@@ -35,6 +33,7 @@ export function Navbar() {
   const [mobileTreatmentsOpen, setMobileTreatmentsOpen] = useState(false);
   const [mobileFaqOpen, setMobileFaqOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prefersReduced = useReducedMotion();
 
@@ -67,7 +66,10 @@ export function Navbar() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMobileOpen(false);
+        if (mobileOpen) {
+          setMobileOpen(false);
+          requestAnimationFrame(() => menuButtonRef.current?.focus());
+        }
         setTreatmentsOpen(false);
       }
     };
@@ -85,7 +87,7 @@ export function Navbar() {
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onPointerDown);
     };
-  }, []);
+  }, [mobileOpen]);
 
   const handleDropdownEnter = () => {
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
@@ -303,8 +305,9 @@ export function Navbar() {
             <span>Book appointment</span>
           </BookAppointmentButton>
 
-          {/* Full-screen Mobile Menu Toggle */}
+          {/* Full-screen Mobile Menu Toggle (3-line morph to X) */}
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
@@ -312,7 +315,23 @@ export function Navbar() {
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-200 text-navy-900 hover:bg-mint-50 transition-colors cursor-pointer shrink-0"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span className="relative w-5 h-4 flex flex-col justify-between" aria-hidden="true">
+              <span
+                className={`block h-0.5 w-5 rounded-full bg-current origin-center ${
+                  prefersReduced ? "" : "transition-all duration-200"
+                } ${mobileOpen ? "translate-y-[7px] rotate-45" : ""}`}
+              />
+              <span
+                className={`block h-0.5 w-5 rounded-full bg-current ${
+                  prefersReduced ? "" : "transition-all duration-200"
+                } ${mobileOpen ? "opacity-0 scale-x-0" : "opacity-100 scale-x-100"}`}
+              />
+              <span
+                className={`block h-0.5 w-5 rounded-full bg-current origin-center ${
+                  prefersReduced ? "" : "transition-all duration-200"
+                } ${mobileOpen ? "-translate-y-[7px] -rotate-45" : ""}`}
+              />
+            </span>
           </button>
         </div>
       </nav>
@@ -323,10 +342,10 @@ export function Navbar() {
       {mobileOpen && (
         <motion.div
           id="mobile-nav-drawer"
-          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: "100%" }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: "100%" }}
+          transition={{ duration: prefersReduced ? 0.16 : 0.25, ease: [0.22, 1, 0.36, 1] }}
           className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-[65] bg-white overflow-y-auto pb-28"
         >
             <div className="max-w-lg mx-auto px-4 py-5 space-y-5">
@@ -336,10 +355,15 @@ export function Navbar() {
               </div>
 
               <ul className="space-y-1">
-                {TOP_LINKS.slice(0, 2).map((item) => {
+                {TOP_LINKS.slice(0, 2).map((item, idx) => {
                   const active = isLinkActive(item.href);
                   return (
-                    <li key={item.href}>
+                    <motion.li
+                      key={item.href}
+                      initial={prefersReduced ? false : { opacity: 0, x: 14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2, delay: prefersReduced ? 0 : 0.04 + idx * 0.035 }}
+                    >
                       <Link
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
@@ -351,12 +375,16 @@ export function Navbar() {
                       >
                         {item.label}
                       </Link>
-                    </li>
+                    </motion.li>
                   );
                 })}
 
                 {/* Expandable Treatments */}
-                <li>
+                <motion.li
+                  initial={prefersReduced ? false : { opacity: 0, x: 14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.2, delay: prefersReduced ? 0 : 0.11 }}
+                >
                   <div className="flex items-center gap-2">
                     <Link
                       href="/treatments"
@@ -406,12 +434,17 @@ export function Navbar() {
                       </motion.ul>
                     )}
                   </AnimatePresence>
-                </li>
+                </motion.li>
 
-                {TOP_LINKS.slice(2).map((item) => {
+                {TOP_LINKS.slice(2).map((item, idx) => {
                   const active = isLinkActive(item.href);
                   return (
-                    <li key={item.href}>
+                    <motion.li
+                      key={item.href}
+                      initial={prefersReduced ? false : { opacity: 0, x: 14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2, delay: prefersReduced ? 0 : 0.145 + idx * 0.035 }}
+                    >
                       <Link
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
@@ -423,7 +456,7 @@ export function Navbar() {
                       >
                         {item.label}
                       </Link>
-                    </li>
+                    </motion.li>
                   );
                 })}
               </ul>

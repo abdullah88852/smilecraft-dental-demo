@@ -16,7 +16,6 @@ import {
   FileText,
   LayoutDashboard,
   ListOrdered,
-  Loader2,
   LogOut,
   MessageSquare,
   MoreHorizontal,
@@ -51,6 +50,7 @@ import {
 import { AdminPaymentsModule } from "./AdminPaymentsModule";
 import { AdminAssistantModule } from "./AdminAssistantModule";
 import { WalkInModal } from "./WalkInModal";
+import { AdminTableSkeleton } from "@/components/ui/SkeletonLoaders";
 
 const SECONDARY_KEYS: AdminModuleKey[] = [
   "payments",
@@ -456,10 +456,7 @@ export function ClinicAdminDashboard({
           )}
 
           {loading && !data ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-2.5 text-xs sm:text-sm font-medium text-slate-600">
-              <Loader2 className="w-6 h-6 animate-spin text-teal-700" />
-              <span>Loading clinic workspace...</span>
-            </div>
+            <AdminTableSkeleton rows={6} />
           ) : data ? (
             <>
               {activeTab === "overview" && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, CalendarCheck, CheckCircle2, Clock, Loader2, X } from "lucide-react";
 import type { AdminDashboardSnapshot } from "./adminTypes";
 import {
@@ -56,6 +57,7 @@ export function WalkInModal({
   const [waConsent, setWaConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const activeDentist = data.dentists.find((d) => d.id === dentistId);
   const slotOptions = useMemo(() => {
@@ -189,13 +191,21 @@ export function WalkInModal({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
       className="fixed inset-0 z-50 bg-navy-950/45 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label="New walk-in appointment"
     >
-      <div className="bg-white w-full sm:max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl">
+      <motion.div
+        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="bg-white w-full sm:max-w-lg h-full flex flex-col border-l border-slate-200 shadow-2xl"
+      >
         {/* Sticky Top */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-white shrink-0">
           <div>
@@ -536,7 +546,7 @@ export function WalkInModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

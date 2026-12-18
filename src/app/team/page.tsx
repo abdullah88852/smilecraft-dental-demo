@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { buildPageMetadata, SEO_PAGES } from "@/config/seoConfig";
 import { Navbar } from "@/components/Navbar";
-import { DentistsSection } from "@/components/DentistsSection";
+import { TeamDirectoryClient } from "@/components/TeamDirectoryClient";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BookAppointmentButton } from "@/components/booking/BookAppointmentButton";
 
@@ -48,7 +48,7 @@ export default function TeamPage() {
           </div>
         </section>
 
-        <DentistsSection compactHeading />
+        <TeamDirectoryClient />
       </main>
       <SiteFooter />
     </div>

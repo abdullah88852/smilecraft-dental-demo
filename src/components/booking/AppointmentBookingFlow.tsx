@@ -10,7 +10,6 @@ import {
   CalendarCheck,
   CalendarPlus,
   Check,
-  CheckCircle2,
   Clock,
   Copy,
   CreditCard,
@@ -18,6 +17,10 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
+import {
+  DentistCardSkeletonGrid,
+  TimeSlotSkeletonGrid,
+} from "@/components/ui/SkeletonLoaders";
 import {
   ANY_DENTIST_OPTION,
   BOOKING_DENTISTS,
@@ -82,6 +85,33 @@ function resolveTreatmentSelection(id?: string | null): string {
   return TREATMENTS[0].id;
 }
 
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (typeof document === "undefined") return false;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 export function AppointmentBookingFlow({
   initialDentistId = "any",
   initialTreatmentId = null,
@@ -96,6 +126,8 @@ export function AppointmentBookingFlow({
     initialDentistId || ANY_DENTIST_OPTION.id
   );
   const [dentistsList, setDentistsList] = useState(BOOKING_DENTISTS);
+  const [loadingDentists, setLoadingDentists] = useState(true);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [holidayDates, setHolidayDates] = useState<string[]>([]);
   const [requestedDateIso, setRequestedDateIso] = useState<string | null>(null);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | null>(null);
@@ -104,10 +136,12 @@ export function AppointmentBookingFlow({
     PatientFieldErrors & { date?: string; slot?: string; summary?: string }
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
   const [copiedTracking, setCopiedTracking] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] =
     useState<SubmittedReceipt | null>(null);
   const submitLockRef = useRef(false);
+  const slotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (initialDentistId) {
@@ -174,9 +208,13 @@ export function AppointmentBookingFlow({
       })
       .catch(() => {
         // Safe public catalog fallback
+      })
+      .finally(() => {
+        if (active) setLoadingDentists(false);
       });
     return () => {
       active = false;
+      if (slotTimerRef.current) clearTimeout(slotTimerRef.current);
     };
   }, []);
 
@@ -345,20 +383,107 @@ export function AppointmentBookingFlow({
 
   if (submittedReceipt) {
     return (
-      <div role="status" className="space-y-5 py-1">
+      <motion.div
+        role="status"
+        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={
+          prefersReduced
+            ? { duration: 0.18 }
+            : { type: "spring", stiffness: 360, damping: 24 }
+        }
+        className="space-y-5 py-1"
+      >
         <div className="text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-mint-100 border border-teal-200 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-7 h-7 text-teal-700" aria-hidden="true" />
-          </div>
+          <motion.div
+            initial={prefersReduced ? false : { scale: 0.72, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={
+              prefersReduced
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 420, damping: 22 }
+            }
+            className="w-14 h-14 rounded-2xl bg-mint-100 border border-teal-200 flex items-center justify-center mx-auto"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-8 h-8 text-teal-700"
+              fill="none"
+              aria-hidden="true"
+            >
+              <motion.circle
+                cx="12"
+                cy="12"
+                r="9.5"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: prefersReduced ? 0 : 0.35,
+                  ease: "easeOut",
+                }}
+              />
+              <motion.path
+                d="M8.5 12.5L10.9 14.9L15.8 9.6"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: prefersReduced ? 0 : 0.38,
+                  delay: prefersReduced ? 0 : 0.16,
+                  ease: "easeOut",
+                }}
+              />
+            </svg>
+          </motion.div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-marigold-400/20 border border-marigold-500/40 text-navy-900 text-xs font-semibold">
               <span className="w-2 h-2 rounded-full bg-marigold-500" />
               Pending confirmation
             </span>
-            <span className="font-mono text-sm font-bold text-navy-900 bg-mint-50 border border-teal-200 px-3 py-1 rounded-full">
+          </div>
+
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-xl bg-mint-50 border border-teal-200 px-3 py-2">
+            <span className="font-mono text-sm font-bold text-navy-900">
               Ref: {submittedReceipt.reference}
             </span>
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await copyTextWithFallback(submittedReceipt.reference);
+                if (ok) {
+                  setCopiedRef(true);
+                  window.setTimeout(() => setCopiedRef(false), 2000);
+                }
+              }}
+              aria-label="Copy booking reference"
+              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-teal-200 text-xs font-semibold text-navy-900 hover:bg-mint-100 transition-colors cursor-pointer"
+            >
+              {copiedRef ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+            <Link
+              href={submittedReceipt.trackingPath || "/check-appointment-status"}
+              onClick={onCloseModal}
+              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-navy-900 transition-colors"
+            >
+              <span>Check status</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
           <h3 className="text-xl sm:text-2xl font-bold text-navy-900">
@@ -417,21 +542,21 @@ export function AppointmentBookingFlow({
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   const fullUrl =
                     typeof window !== "undefined"
                       ? `${window.location.origin}${submittedReceipt.trackingPath}`
                       : submittedReceipt.trackingPath!;
-                  void navigator.clipboard?.writeText(fullUrl);
+                  await copyTextWithFallback(fullUrl);
                   setCopiedTracking(true);
-                  setTimeout(() => setCopiedTracking(false), 2500);
+                  window.setTimeout(() => setCopiedTracking(false), 2000);
                 }}
                 className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg bg-mint-100 border border-teal-200 text-navy-900 text-xs font-semibold hover:bg-teal-100 cursor-pointer"
               >
                 {copiedTracking ? (
                   <>
                     <Check className="w-4 h-4 text-teal-700" />
-                    <span>Copied</span>
+                    <span>Copied!</span>
                   </>
                 ) : (
                   <>
@@ -497,7 +622,7 @@ export function AppointmentBookingFlow({
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -571,12 +696,24 @@ export function AppointmentBookingFlow({
               </select>
             </div>
 
-            {/* Preferred Dentist */}
-            <DentistSelector
-              dentists={dentistsList}
-              selectedDentistId={preferredDentistId}
-              onSelect={handleSelectDentist}
-            />
+            {/* Preferred Dentist (with shimmer skeleton while hydrating clinic catalog) */}
+            {loadingDentists ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-navy-900">
+                    Preferred dentist <span className="text-rose-600">*</span>
+                  </span>
+                  <span className="text-xs text-slate-500">Loading clinic team...</span>
+                </div>
+                <DentistCardSkeletonGrid count={4} compactBooking />
+              </div>
+            ) : (
+              <DentistSelector
+                dentists={dentistsList}
+                selectedDentistId={preferredDentistId}
+                onSelect={handleSelectDentist}
+              />
+            )}
 
             {/* Date Picker */}
             <div>
@@ -588,6 +725,9 @@ export function AppointmentBookingFlow({
                 onSelectDate={(iso) => {
                   setRequestedDateIso(iso);
                   setSelectedTimeSlot(null);
+                  if (slotTimerRef.current) clearTimeout(slotTimerRef.current);
+                  setLoadingSlots(true);
+                  slotTimerRef.current = setTimeout(() => setLoadingSlots(false), 160);
                   setErrors((prev) => ({
                     ...prev,
                     date: undefined,
@@ -609,12 +749,14 @@ export function AppointmentBookingFlow({
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900">
                     <Clock className="w-4 h-4 text-teal-700" aria-hidden="true" />
-                    Available time slots ({availableSlots.length})
+                    Available time slots ({loadingSlots ? "..." : availableSlots.length})
                   </span>
                   <span className="text-xs text-slate-500">IST (Demo)</span>
                 </div>
 
-                {availableSlots.length === 0 ? (
+                {loadingSlots ? (
+                  <TimeSlotSkeletonGrid count={8} />
+                ) : availableSlots.length === 0 ? (
                   <p className="text-sm text-slate-600">
                     No open slots left on this date. Please select another date.
                   </p>

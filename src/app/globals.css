@@ -65,3 +65,125 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #0d9488;
 }
+
+/* Creative animation keyframes (transform, opacity, clip-path only) */
+@keyframes heroLineReveal {
+  0% {
+    opacity: 0.99;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroImgZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes softGradientDrift {
+  0%,
+  100% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.05);
+  }
+}
+
+@keyframes buttonRippleExpand {
+  0% {
+    opacity: 0.36;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.animate-hero-line {
+  animation: heroLineReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-fade-up {
+  animation: heroFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-img-zoom {
+  animation: heroImgZoom 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-gradient-drift {
+  animation: softGradientDrift 14s ease-in-out infinite;
+}
+
+.animate-button-ripple {
+  animation: buttonRippleExpand 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e2e8f0;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: skeletonShimmer 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-line,
+  .animate-hero-fade-up,
+  .animate-hero-img-zoom,
+  .animate-gradient-drift,
+  .animate-button-ripple {
+    animation: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+}

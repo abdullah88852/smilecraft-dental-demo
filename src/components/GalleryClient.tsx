@@ -1,8 +1,21 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, type TouchEvent } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  type TouchEvent,
+} from "react";
 import Image from "next/image";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import {
   X,
   ChevronLeft,
@@ -25,6 +38,131 @@ const GALLERY_CATEGORIES: GalleryCategory[] = [
   "Dental Care",
   "Smile Gallery",
 ];
+
+function GalleryCard({
+  item,
+  onOpen,
+}: {
+  item: GalleryItem;
+  onOpen: (item: GalleryItem) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      aria-label={`Inspect ${item.title} in full-screen view`}
+      className="group w-full text-left rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:border-teal-700 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col"
+    >
+      <div className="relative aspect-[16/10] w-full bg-mint-50 overflow-hidden">
+        <Image
+          src={item.image}
+          alt={item.alt}
+          fill
+          loading="lazy"
+          sizes="(max-width: 768px) 48vw, 32vw"
+          className="object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+        />
+        <div className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-navy-900 border border-slate-200 flex items-center justify-center">
+          <Expand className="w-4 h-4" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="p-3 sm:p-4 space-y-1">
+        <span className="inline-block text-xs font-medium text-teal-700">
+          {item.category}
+        </span>
+        <h2 className="text-sm sm:text-base font-bold text-navy-900 leading-snug line-clamp-2">
+          {item.title}
+        </h2>
+      </div>
+    </button>
+  );
+}
+
+function ParallaxColumn({
+  items,
+  y,
+  onOpen,
+}: {
+  items: GalleryItem[];
+  y: MotionValue<number>;
+  onOpen: (item: GalleryItem) => void;
+}) {
+  return (
+    <motion.div style={{ y }} className="space-y-3 sm:space-y-5 will-change-transform">
+      {items.map((item) => (
+        <GalleryCard key={item.id} item={item} onOpen={onOpen} />
+      ))}
+    </motion.div>
+  );
+}
+
+function ParallaxGalleryGrid({
+  filteredItems,
+  prefersReduced,
+  onOpen,
+}: {
+  filteredItems: GalleryItem[];
+  prefersReduced: boolean | null;
+  onOpen: (item: GalleryItem) => void;
+}) {
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: gridContainerRef,
+    offset: ["start end", "end start"],
+  });
+
+  // Opposite-direction scroll columns: Desktop 3 cols (±32px), Mobile 2 cols (smaller ±14px offset)
+  const zeroMotion = useTransform(scrollYProgress, [0, 1], [0, 0]);
+  const desktopUp = useTransform(scrollYProgress, [0, 1], [24, -32]);
+  const desktopDown = useTransform(scrollYProgress, [0, 1], [-24, 32]);
+  const mobileUp = useTransform(scrollYProgress, [0, 1], [10, -14]);
+  const mobileDown = useTransform(scrollYProgress, [0, 1], [-10, 14]);
+
+  const desktopCols: [GalleryItem[], GalleryItem[], GalleryItem[]] = [[], [], []];
+  const mobileCols: [GalleryItem[], GalleryItem[]] = [[], []];
+  filteredItems.forEach((item, idx) => {
+    desktopCols[idx % 3].push(item);
+    mobileCols[idx % 2].push(item);
+  });
+
+  return (
+    <div ref={gridContainerRef} className="py-4 sm:py-8 overflow-y-clip">
+      {/* Desktop 3 columns: Col 1 Up, Col 2 Down, Col 3 Up */}
+      <div className="hidden md:grid md:grid-cols-3 gap-5 items-start">
+        <ParallaxColumn
+          items={desktopCols[0]}
+          y={prefersReduced ? zeroMotion : desktopUp}
+          onOpen={onOpen}
+        />
+        <ParallaxColumn
+          items={desktopCols[1]}
+          y={prefersReduced ? zeroMotion : desktopDown}
+          onOpen={onOpen}
+        />
+        <ParallaxColumn
+          items={desktopCols[2]}
+          y={prefersReduced ? zeroMotion : desktopUp}
+          onOpen={onOpen}
+        />
+      </div>
+
+      {/* Mobile 2 columns: Col 1 Up, Col 2 Down (smaller offset) */}
+      <div className="grid md:hidden grid-cols-2 gap-3 items-start">
+        <ParallaxColumn
+          items={mobileCols[0]}
+          y={prefersReduced ? zeroMotion : mobileUp}
+          onOpen={onOpen}
+        />
+        <ParallaxColumn
+          items={mobileCols[1]}
+          y={prefersReduced ? zeroMotion : mobileDown}
+          onOpen={onOpen}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function GalleryClient() {
   const [activeCategory, setActiveCategory] = useState<GalleryCategory>("All");
@@ -112,7 +250,7 @@ export function GalleryClient() {
           </span>
         </div>
 
-        {/* Clean Responsive Grid */}
+        {/* Opposite-Direction Scroll Columns (3 cols desktop, 2 cols mobile) */}
         {filteredItems.length === 0 ? (
           <div className="rounded-2xl bg-mint-50 border border-slate-200 p-8 text-center space-y-3">
             <p className="text-base font-semibold text-navy-900">
@@ -127,52 +265,11 @@ export function GalleryClient() {
             </button>
           </div>
         ) : (
-          <motion.div
-            layout
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredItems.map((item, idx) => (
-                <motion.button
-                  layout
-                  key={item.id}
-                  type="button"
-                  initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.08 }}
-                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
-                  transition={{
-                    duration: 0.25,
-                    delay: Math.min((idx % 4) * 0.04, 0.14),
-                  }}
-                  onClick={() => setLightboxItem(item)}
-                  aria-label={`Inspect ${item.title} in full-screen view`}
-                  className="group text-left rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:border-teal-700 transition-colors cursor-pointer flex flex-col"
-                >
-                  <div className="relative aspect-[16/10] w-full bg-mint-50 overflow-hidden">
-                    <Image
-                      src={item.image}
-                      alt={item.alt}
-                      fill
-                      sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                      className="object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                    <div className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-navy-900 border border-slate-200 flex items-center justify-center">
-                      <Expand className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                  </div>
-                  <div className="p-3 sm:p-4 space-y-1 flex-1">
-                    <span className="inline-block text-xs font-medium text-teal-700">
-                      {item.category}
-                    </span>
-                    <h2 className="text-sm sm:text-base font-bold text-navy-900 leading-snug line-clamp-2">
-                      {item.title}
-                    </h2>
-                  </div>
-                </motion.button>
-              ))}
-            </AnimatePresence>
-          </motion.div>
+          <ParallaxGalleryGrid
+            filteredItems={filteredItems}
+            prefersReduced={prefersReduced}
+            onOpen={setLightboxItem}
+          />
         )}
 
         {/* Bottom CTA */}
@@ -185,9 +282,7 @@ export function GalleryClient() {
               Book your visit in three simple steps.
             </p>
           </div>
-          <BookAppointmentButton
-            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-700 text-white text-base font-semibold hover:bg-navy-900 transition-colors shrink-0 cursor-pointer"
-          >
+          <BookAppointmentButton className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-700 text-white text-base font-semibold hover:bg-navy-900 transition-colors shrink-0 cursor-pointer">
             <span>Book appointment</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </BookAppointmentButton>

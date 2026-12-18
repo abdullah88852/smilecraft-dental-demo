@@ -87,20 +87,33 @@ export function NeedSelectorSection() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => setSelectedId(option.id)}
-                className={`min-h-[88px] rounded-2xl border p-3.5 text-left flex flex-col justify-between gap-2.5 transition-all duration-200 cursor-pointer ${
+                className={`group min-h-[88px] rounded-2xl border p-3.5 text-left flex flex-col justify-between gap-2.5 transition-all duration-200 ease-out cursor-pointer ${
                   spanLastOnMobile ? "col-span-2 md:col-span-1" : ""
                 } ${
+                  prefersReduced
+                    ? ""
+                    : "hover:-translate-y-[6px] active:-translate-y-[4px] active:scale-[0.99]"
+                } ${
                   active
-                    ? "bg-mint-100 border-teal-700 ring-1 ring-teal-700"
-                    : "bg-white border-slate-200 hover:border-teal-600 hover:bg-mint-50"
+                    ? "bg-mint-100 border-teal-700 ring-2 ring-teal-700/80 shadow-[0_12px_24px_-10px_rgba(15,118,110,0.28)]"
+                    : "bg-white border-slate-200 hover:border-teal-600 hover:bg-mint-50 hover:shadow-[0_12px_24px_-10px_rgba(15,118,110,0.22)] active:bg-mint-50 active:border-teal-700 active:shadow-[0_10px_20px_-8px_rgba(15,118,110,0.22)]"
                 }`}
               >
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-                    active ? "bg-teal-700" : "bg-mint-100"
-                  }`}
-                >
-                  <NeedIcon name={option.iconName} active={active} />
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ease-out ${
+                      prefersReduced
+                        ? ""
+                        : "group-hover:scale-110 group-hover:-rotate-6 group-active:scale-110 group-active:-rotate-6"
+                    } ${active ? "bg-teal-700 shadow-sm" : "bg-mint-100"}`}
+                  >
+                    <NeedIcon name={option.iconName} active={active} />
+                  </div>
+                  {active && (
+                    <span className="px-2 py-0.5 rounded-full bg-teal-700 text-white text-[11px] font-semibold">
+                      Selected
+                    </span>
+                  )}
                 </div>
                 <div>
                   <span className="block text-base font-bold text-navy-900 leading-snug">

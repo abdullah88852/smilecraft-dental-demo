@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   Ban,
@@ -87,6 +88,7 @@ export function AppointmentDetailsDrawer({
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }) {
+  const prefersReduced = useReducedMotion();
   const isDentistOnly = data.staff.role === "dentist";
   const waConnected = Boolean(data.whatsappStatus?.connected);
   const canAssignInitial =
@@ -381,13 +383,23 @@ export function AppointmentDetailsDrawer({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
       className="fixed inset-0 z-50 bg-navy-950/45 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label={`Appointment details ${appt.booking_ref}`}
     >
-      <div className="bg-white w-full sm:max-w-lg h-full sm:border-l border-slate-200 shadow-2xl flex flex-col transition-transform duration-200">
+      <motion.div
+        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="bg-white w-full sm:max-w-lg h-full sm:border-l border-slate-200 shadow-2xl flex flex-col"
+      >
         {/* Sticky Drawer Header */}
         <div className="bg-white border-b border-slate-200 px-5 py-4 flex items-start justify-between gap-3 shrink-0">
           <div className="space-y-1.5 min-w-0">
@@ -1033,25 +1045,24 @@ export function AppointmentDetailsDrawer({
             </button>
           </div>
         )}
-      </div>
-
-      <ConfirmCancelDialog
-        open={cancelDialogOpen}
-        title={`Cancel ${appt.booking_ref}?`}
-        description={`This marks ${appt.patient?.full_name || "this patient"}'s appointment as cancelled and revokes any active confirmation slip or QR token.`}
-        reason={cancelReason}
-        onReasonChange={setCancelReason}
-        busy={busy}
-        onClose={() => setCancelDialogOpen(false)}
-        onConfirm={() =>
-          handleSimpleAction(
-            { action: "cancel", reason: cancelReason.trim() },
-            `${appt.booking_ref} cancelled.`
-          )
-        }
-        confirmLabel="Cancel appointment"
-      />
-    </div>
+        <ConfirmCancelDialog
+          open={cancelDialogOpen}
+          title={`Cancel ${appt.booking_ref}?`}
+          description={`This marks ${appt.patient?.full_name || "this patient"}'s appointment as cancelled and revokes any active confirmation slip or QR token.`}
+          reason={cancelReason}
+          onReasonChange={setCancelReason}
+          busy={busy}
+          onClose={() => setCancelDialogOpen(false)}
+          onConfirm={() =>
+            handleSimpleAction(
+              { action: "cancel", reason: cancelReason.trim() },
+              `${appt.booking_ref} cancelled.`
+            )
+          }
+          confirmLabel="Cancel appointment"
+        />
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -1072,6 +1083,7 @@ export function AdminOverviewModule({
   const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<DbAppointment | null>(null);
   const [cancelReason, setCancelReason] = useState("");
+  const prefersReduced = useReducedMotion();
   const isDentistOnly = data.staff.role === "dentist";
 
   const selectedAppt =
@@ -1229,11 +1241,14 @@ export function AdminOverviewModule({
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {needsActionList.slice(0, 6).map((a) => {
+            {needsActionList.slice(0, 6).map((a, idx) => {
               const overdue = isOverduePending(a, data.todayIst);
               return (
-                <div
+                <motion.div
                   key={a.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18, delay: Math.min(idx * 0.025, 0.12) }}
                   className="px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors duration-150"
                 >
                   <div className="min-w-0 space-y-1">
@@ -1287,7 +1302,7 @@ export function AdminOverviewModule({
                       </button>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -1434,15 +1449,18 @@ export function AdminOverviewModule({
         ))}
       </section>
 
-      {selectedAppt && (
-        <AppointmentDetailsDrawer
-          appt={selectedAppt}
-          data={data}
-          onClose={() => setSelectedApptId(null)}
-          onRefresh={onRefresh}
-          onNotify={onNotify}
-        />
-      )}
+      <AnimatePresence>
+        {selectedAppt && (
+          <AppointmentDetailsDrawer
+            key={selectedAppt.id}
+            appt={selectedAppt}
+            data={data}
+            onClose={() => setSelectedApptId(null)}
+            onRefresh={onRefresh}
+            onNotify={onNotify}
+          />
+        )}
+      </AnimatePresence>
 
       <ConfirmCancelDialog
         open={Boolean(cancelTarget)}
@@ -1490,6 +1508,7 @@ export function AdminAppointmentsModule({
   const [cancelTarget, setCancelTarget] = useState<DbAppointment | null>(null);
   const [cancelReason, setCancelReason] = useState("");
 
+  const prefersReduced = useReducedMotion();
   const isDentistOnly = data.staff.role === "dentist";
 
   useEffect(() => {
@@ -1820,7 +1839,13 @@ export function AdminAppointmentsModule({
             {filtered.map((appt) => {
               const overdue = isOverduePending(appt, data.todayIst);
               return (
-                <div key={appt.id} className="p-4 space-y-2.5">
+                <motion.div
+                  key={appt.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="p-4 space-y-2.5"
+                >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-mono text-xs font-semibold text-navy-900">
                       {appt.booking_ref}
@@ -1885,22 +1910,25 @@ export function AdminAppointmentsModule({
                         : "Open details"}
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
         </div>
       )}
 
-      {selectedAppt && (
-        <AppointmentDetailsDrawer
-          appt={selectedAppt}
-          data={data}
-          onClose={() => setSelectedApptId(null)}
-          onRefresh={onRefresh}
-          onNotify={onNotify}
-        />
-      )}
+      <AnimatePresence>
+        {selectedAppt && (
+          <AppointmentDetailsDrawer
+            key={selectedAppt.id}
+            appt={selectedAppt}
+            data={data}
+            onClose={() => setSelectedApptId(null)}
+            onRefresh={onRefresh}
+            onNotify={onNotify}
+          />
+        )}
+      </AnimatePresence>
 
       <ConfirmCancelDialog
         open={Boolean(cancelTarget)}

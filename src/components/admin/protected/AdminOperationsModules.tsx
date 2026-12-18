@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Ban,
   Building2,
@@ -63,6 +64,7 @@ export function AdminPatientsModule({
   const [genderVal, setGenderVal] = useState("");
   const [guardianVal, setGuardianVal] = useState("");
   const [guardianVerified, setGuardianVerified] = useState(false);
+  const prefersReduced = useReducedMotion();
 
   const isDentistOnly = data.staff.role === "dentist";
 
@@ -258,14 +260,26 @@ export function AdminPatientsModule({
       )}
 
       {/* Patient Detail Panel */}
-      {selectedPatient && (
-        <div
-          className="fixed inset-0 z-50 bg-navy-950/45 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Patient details ${selectedPatient.full_name}`}
-        >
-          <div className="bg-white w-full sm:max-w-lg h-full sm:border-l border-slate-200 shadow-2xl flex flex-col">
+      <AnimatePresence>
+        {selectedPatient && (
+          <motion.div
+            key={selectedPatient.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-navy-950/45 flex justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Patient details ${selectedPatient.full_name}`}
+          >
+            <motion.div
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white w-full sm:max-w-lg h-full sm:border-l border-slate-200 shadow-2xl flex flex-col"
+            >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-navy-900 truncate">
@@ -441,9 +455,10 @@ export function AdminPatientsModule({
                 })()}
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

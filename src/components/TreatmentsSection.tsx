@@ -43,9 +43,19 @@ export function TreatmentsSection({
     <section
       id="treatments"
       aria-labelledby="treatments-heading"
-      className="py-10 sm:py-14 bg-mint-50/70 border-b border-slate-200/80 overflow-x-clip"
+      className="relative py-10 sm:py-14 bg-mint-50/70 border-b border-slate-200/80 overflow-x-clip"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* Slow-moving soft ambient gradient behind glassmorphism treatment cards */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-10 -inset-y-6 opacity-80 animate-gradient-drift"
+        style={{
+          background:
+            "radial-gradient(38% 45% at 18% 30%, rgba(15, 118, 110, 0.14), transparent 70%), radial-gradient(36% 44% at 82% 65%, rgba(242, 184, 75, 0.16), transparent 72%), radial-gradient(40% 50% at 50% 85%, rgba(165, 220, 208, 0.25), transparent 75%)",
+        }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           {compactHeading ? (
             <h2 id="treatments-heading" className="sr-only">
@@ -125,7 +135,9 @@ export function TreatmentsSection({
                     duration: 0.25,
                     delay: Math.min((idx % 4) * 0.04, 0.14),
                   }}
-                  className="group rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm flex flex-row md:flex-col hover:border-teal-700/60 transition-colors"
+                  className={`group rounded-2xl bg-white/80 md:bg-white/70 backdrop-blur-[6px] md:backdrop-blur-[10px] border border-white/90 ring-1 ring-teal-900/10 overflow-hidden shadow-sm flex flex-row md:flex-col hover:border-teal-700/50 hover:shadow-md transition-all duration-200 ease-out ${
+                    prefersReduced ? "" : "hover:-translate-y-1 active:-translate-y-0.5"
+                  }`}
                 >
                   {/* Image: Left square/tall on mobile, top 16:10 on desktop */}
                   <Link

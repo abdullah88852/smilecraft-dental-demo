@@ -1,17 +1,23 @@
+import {
+  DentistCardSkeletonGrid,
+  ReviewCardSkeleton,
+  TreatmentCardSkeletonGrid,
+} from "@/components/ui/SkeletonLoaders";
+
 export default function Loading() {
   return (
     <div
       role="status"
       aria-label="Loading page content"
-      className="min-h-screen bg-white px-4 sm:px-6 lg:px-8 py-12 max-w-5xl mx-auto space-y-6"
+      className="min-h-screen bg-white px-4 sm:px-6 lg:px-8 py-10 max-w-7xl mx-auto space-y-10"
     >
-      <div className="h-8 w-56 rounded-xl bg-mint-100 animate-pulse" />
-      <div className="h-12 w-3/4 rounded-xl bg-slate-100 animate-pulse" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
-        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
-        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+      <div className="space-y-3">
+        <div className="h-9 w-64 rounded-xl skeleton-shimmer" />
+        <div className="h-5 w-96 max-w-full rounded-lg skeleton-shimmer" />
       </div>
+      <TreatmentCardSkeletonGrid count={4} />
+      <DentistCardSkeletonGrid count={3} />
+      <ReviewCardSkeleton />
     </div>
   );
 }
